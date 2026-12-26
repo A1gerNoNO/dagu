@@ -56,7 +56,7 @@ image. On a Mac it also needs Docker Desktop or a replacement.
    files, model, tools, and git, and needs no list of them.
 3. **Reuse is the point of a name.** What a step installs stays for the next.
 4. **Results live on the host**, in the working directory. What a sandbox holds
-   can be made again, but for what a person did in it, such as a sign-in. Dagu
+   can be made again, but for what a person did in it, such as a tool. Dagu
    deletes a sandbox to free space, never because a DAG asks for another image,
    and never one in which a person opened a shell.
 5. **Fail closed.** Dagu never runs a sandboxed step outside a sandbox.
@@ -225,7 +225,7 @@ ended. The sandbox restarts and keeps its disk.
 
 A step that asks for a name with another `image` fails, and the error names both
 images. Two DAGs that chose one name by chance would otherwise delete each other's
-tools and sign-ins at every run. Either DAG can use another name, or a person can
+tools at every run. Either DAG can use another name, or a person can
 delete the sandbox.
 
 A tag that moves in the registry does not rebuild a sandbox. `dagu sandbox rm`
@@ -460,6 +460,30 @@ a name can use it.
   Anthropic, for one, [does not let](https://code.claude.com/docs/en/legal-and-compliance)
   other software collect or pass on its sign-in. So each host of a worker needs its
   own, and a team uses a connection.
+
+Claude Code 2.1, Codex 0.180, and Gemini CLI 0.74 keep their sign-ins as follows,
+tested on Linux:
+
+| CLI | Folder | Sign-in | Renewal |
+| --- | --- | --- | --- |
+| Claude Code | `CLAUDE_CONFIG_DIR` | `.credentials.json` | Replaces the file, under a lock that is a folder |
+| Codex | `CODEX_HOME` | `auth.json` | Replaces the file under `flock`, after it read the file again |
+| Gemini CLI | `.gemini` in `GEMINI_CLI_HOME` | `oauth_creds.json`, and `settings.json`, which names how the CLI signs in | Replaces the file, without a lock |
+
+- Each keeps its settings and the history of its sessions in the same folder, and
+  finds the sign-in only there. A file shared alone would stop working when the
+  CLI replaces it, and Codex refuses a file that is read-only or has a second
+  link. So Dagu shares the whole folder, and an agent that uses a sign-in sees the
+  sessions that others kept there.
+- The lock of Claude Code holds across sandboxes. `flock` does not cross the VMs
+  of a Mac, so two Codex steps in two VMs that renew at the same moment may make
+  one of them fail.
+- `claude auth login` shows a link, and takes the code that the page shows.
+  `codex login --device-auth` shows a link and a code to enter there within 15
+  minutes. Gemini has no such command: it signs in when it starts with
+  `NO_BROWSER=true`, takes the code of the page, and stays open until a person
+  leaves it. Dagu knows no Linux build of it, so its sign-in needs an image that
+  has it.
 
 ### Network
 
@@ -768,7 +792,8 @@ its place.
   there. An agent that reads text from strangers should not share a name with work
   that must stay private.
 - **The sign-in of a CLI.** An agent that uses it can read it, and can send it to
-  the Internet. A model connection has nothing to read.
+  the Internet, with the history of the sessions of other agents that use it in
+  the namespace. A model connection has nothing to read.
 - **The repository of a worktree.** An agent in one worktree can change the
   branches, the hooks, and the configuration that all of them share, as it can in an
   ordinary repository.
@@ -976,11 +1001,8 @@ Conformance tests for macOS need Apple silicon runners.
    do not install.
 2. How well Dagu can hold `memory` in gVisor without root. gVisor reports what a
    sandbox uses but does not limit it, so Dagu must watch it and act.
-3. How little of a CLI's folder holds its sign-in. CLIs keep it beside their
-   settings and the history of their sessions, and replace the file when they renew
-   it. Sharing the whole folder also shows one sandbox the history of another.
-4. Whether `exclude` needs more defaults, such as `target` or `vendor`.
-5. How often the guest kernel for macOS is rebuilt. Dagu builds it from a
+3. Whether `exclude` needs more defaults, such as `target` or `vendor`.
+4. How often the guest kernel for macOS is rebuilt. Dagu builds it from a
    pinned release of a long-term line of Linux, with the configuration in
    `internal/sandbox/vm/kernel`. A fix of that line that a step could use
    needs a new release of Dagu.

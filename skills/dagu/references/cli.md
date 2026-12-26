@@ -388,12 +388,16 @@ dagu sandbox ls [--json]
 dagu sandbox shell <name> [--image <image>] [-- <command>...]
 dagu sandbox stop <name>
 dagu sandbox rm <name>
+dagu sandbox sign-in [--image <image>] [<cli>]
+dagu sandbox sign-out <cli>
 ```
 
 - `check` — Says whether this host can run a sandbox. If not, it lists what the host lacks, with the commands that add it, and exits 1. Where Dagu never runs a sandbox, as in a container or on Windows, the help offers `check` alone
 - `ls` — The named sandboxes, with state, image, size, and last use. `--json` adds the image digest, whether a person opened a shell in each, and the steps that use it now
-- `shell` — Runs the shell of root, or the command, in the sandbox, and exits with its exit code. Without a sandbox of the name, it makes one from `--image` or the default image. `dagu sandbox shell dev -- claude` signs a CLI in for the steps that use `dev`
-- `stop`, `rm` — Stop a sandbox and keep its files, or delete it with its files and sign-ins. Each fails, and changes nothing, while a step or a shell uses the sandbox or waits for it
+- `shell` — Runs the shell of root, or the command, in the sandbox, and exits with its exit code. Without a sandbox of the name, it makes one from `--image` or the default image
+- `stop`, `rm` — Stop a sandbox and keep its files, or delete it with its files. Each fails, and changes nothing, while a step or a shell uses the sandbox or waits for it
+- `sign-in` — Signs Claude Code, Codex, or Gemini in for the agent steps of the namespace that run it in a sandbox on this host without a model connection or its key. It runs the CLI in a sandbox of its own, which it deletes after: open the link that the CLI shows in any browser. Gemini needs an `--image` that has it. Without a CLI, lists the CLIs and whether each is signed in
+- `sign-out` — Deletes the sign-in of the CLI for the namespace on this host
 
 ### dagu xlsx inspect
 
