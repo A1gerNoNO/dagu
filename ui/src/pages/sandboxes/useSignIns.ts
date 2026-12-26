@@ -26,9 +26,9 @@ export type SignInTarget = {
 
 /**
  * Returns the sign-ins of the agent CLIs for namespace on host of
- * remoteNode, read when a component first asks, and again with reload.
- * Every reader of the same sign-ins shares one read. It reads nothing while
- * enabled is false.
+ * remoteNode, read when a component first asks, and again when one calls
+ * mutate. Every reader of the same sign-ins shares one read. It reads
+ * nothing while enabled is false.
  */
 export function useSignIns(
   remoteNode: string,

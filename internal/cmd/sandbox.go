@@ -49,10 +49,9 @@ var shellSignals = []os.Signal{syscall.SIGINT, syscall.SIGQUIT, syscall.SIGTERM,
 // Sandbox returns the command group that checks this host for sandboxes,
 // lists, opens, stops, and deletes its named sandboxes, and signs agent CLIs
 // in for them (Spec 117, "Commands"). Its summary says that sandboxes are in
-// beta. Where this dagu
-// never starts a sandbox, as on Windows, the group offers check alone, which
-// says why. The other commands are left out of the help there, and still
-// answer as on any host.
+// beta. Where this dagu never starts a sandbox, as on Windows, the group
+// offers check alone, which says why. The other commands are left out of
+// the help there, and still answer as on any host.
 func Sandbox() *cobra.Command {
 	cmd := NewCommand(&cobra.Command{
 		Use:   "sandbox",
