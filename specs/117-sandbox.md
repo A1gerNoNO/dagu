@@ -866,6 +866,7 @@ of the hosts of the workers that manage theirs, as [Workers](#workers) says.
 | The page Sandboxes | For each sandbox: name, namespace, state, image, size, last use, and the steps that use it now, with links to their runs. If the host cannot run a sandbox, what is missing and the commands that add it. For each host, the CLIs that a person can sign in for the selected namespace, and whether each is |
 | The page of a sandbox | What the page Sandboxes shows of it, the digest of its image, the field `sandbox` that uses it in a DAG, and its terminal. For a name without a sandbox, that there is none |
 | The details of a step | The name of its sandbox, the image and its digest, the refused destinations, each limit that the sandbox reached while the step ran, and each CLI that had no sign-in and no key. Those of a body step of `foreach` show no sandbox |
+| The page of a DAG | Before a run, each CLI that a step of the DAG runs in a sandbox without a model connection, a key, or a sign-in, as below |
 | The form of a step in the editor of a DAG | Where the step runs: on the host, in the sandbox of the DAG, or in one of its own, with its name, image, setup, network, excluded folders, and limits |
 
 A person can do this with a sandbox on these pages, with the results of the
@@ -913,9 +914,37 @@ commands of the same name:
 - The details of a `harness.run` step that failed because its CLI had no
   sign-in and no key offer the sign-in of that CLI for the namespace of the run,
   on the host where the step ran, also for a run on a worker that is connected
-  and manages the sandboxes of its host. After the sign-in, the person retries
-  the step. For a run on another worker, they say to run the command that the
-  error of the step names on the host of that worker.
+  and manages the sandboxes of its host. For a person who may retry the step,
+  the sign-in retries it when it closes with the CLI signed in, as the retry of
+  the step does, with its dialog. A sign-in that the UI did not see end signed
+  in, as one by the command, retries nothing. For a run on another worker, they
+  say to run the command that the error of the step names on the host of that
+  worker.
+- Before a run, the page of a DAG shows a line for each of Claude Code and Codex
+  that a `harness.run` step of the DAG runs in a sandbox on the host of the
+  server without a model connection, a variable of the CLI for its key, route,
+  or settings, or a sign-in for the namespace. The line names the CLI and the
+  host, once for each, and offers the sign-in, and the form of the step on its
+  model connection to a person who can edit the DAG. It shows to a person who
+  can run the DAG, and does not stop the run.
+- The line names a CLI only where Dagu can tell before the run that the step
+  gets none of these. The variables are those that the DAG, its base configs,
+  its params, the secrets that the step may read, its `.env` files, and the
+  default profiles give a run started without a choice; a profile or a param
+  chosen at the start can still give one. An option of the step that gives the
+  CLI another route or credential counts as one. A sandbox of another image, and a
+  named one in which a person opened a shell, can hold a key or a sign-in, and
+  a `.env` file that waits for a param is unknown: for these there is no line.
+- A run that goes to a worker, or whose node is chosen at its start, has no
+  line: it can run on any of several hosts, which differ in sign-ins and in
+  their `.env` files, and the server asks no worker before a run, so a host
+  that does not answer changes nothing.
+- A remote node names the CLIs of its own host. One that cannot tell, as one of
+  an older release, shows no line, nor does a server that cannot read its own
+  sign-ins.
+- The page reads the line when it opens, again after a saved change and when a
+  sign-in closes, and never polls. It reads nothing for a DAG without such a
+  step.
 - The pages of sandboxes change the settings of no sandbox. The DAG describes
   them, and the form of a step writes the field `sandbox` of that step.
 - The form of a step offers a sandbox to a step that
@@ -947,6 +976,9 @@ commands of the same name:
 - The REST API has what the page Sandboxes shows, and stop, delete, and
   sign-out, with the same rights. A request names the host of a worker by its
   ID, and the host of the server without one.
+- `GET /dags/{fileName}/sign-ins` gives the line of a DAG, to a person who can
+  see the DAG: the host, and each CLI with the first step that runs it.
+  `GET /dags/{fileName}` says in `sandboxSignIns` whether it can name one.
 - The definition of a DAG in the REST API says of each step and handler
   whether a sandbox of the DAG is its default, base configs included.
 - The MCP tools read the sandboxes ([Spec 021](021-mcp-read-tool.md)), and stop
@@ -1047,6 +1079,9 @@ These fail the step before its command runs. The error gives the reason:
 If the repository of a worktree is not shared, or git on the host cannot read the
 name and email address, or Dagu cannot write them in the sandbox, the step runs,
 and its log says why, as [Git](#git) says.
+
+A CLI that the page of a DAG names before a run refuses nothing: the run starts,
+and the step fails as [Agents](#agents) says if the CLI still has no sign-in.
 
 If a sandbox ends while steps run in it, those steps fail, and their error says so.
 `retry_policy` applies. The next step that needs the sandbox starts it again.
@@ -1227,6 +1262,8 @@ Cases for conformance tests:
 | A `run` step and a shell look for the folder of a sign-in | Neither sees it |
 | `dagu sandbox sign-out` of the CLI | The folder is gone, and the next agent step without a key fails and names `dagu sandbox sign-in` |
 | A step of an agent without a sign-in and without a key | It fails and names `dagu sandbox sign-in` and the variable of the key |
+| A DAG with an agent step in a sandbox without a sign-in, a key, or a model connection | `GET /dags/{fileName}/sign-ins` names its CLI, the host of the server, and the step, and `GET /dags/{fileName}` says `sandboxSignIns` |
+| The same DAG with the key of the CLI in a `.env` file | It names no CLI |
 | A step sets an output and writes an artifact | A later step on the host reads both |
 | Two runs of a DAG use a named sandbox with `setup`, which stops between them | The script runs in the first run only, and the log of its step says so |
 | Two DAGs use one name with different `setup` | Each script runs once, and each DAG finds what both installed |
