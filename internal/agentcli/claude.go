@@ -32,6 +32,7 @@ func init() {
 			Conflicts: []string{"settings", claudeSettingSourcesFlag},
 			Use:       useClaudeConnection,
 			Environ:   claudeEnvironment,
+			Owns:      claudeOwns,
 		},
 		Telemetry: &Telemetry{Environ: claudeTelemetryEnviron, Usage: claudeRequestUsage},
 		Live: &Live{
@@ -210,17 +211,12 @@ func useClaudeConnection(a *Attempt, route Route) {
 // and credential of claude, routing that no settings file overrides,
 // configDir as its config directory, and 127.0.0.1 and localhost in
 // NO_PROXY, so that a proxy of the deployment never gets a request for the
-// relay. It drops each variable that can pick the CLI's model, route, key,
-// effort, permissions, or what it loads, in any letter case, as Windows
-// reads them: every ANTHROPIC_ and CLAUDE_CODE_ variable but those of
-// telemetry, which stay the operator's choice, and each of claudeLoneEnv.
+// relay. It drops each variable of claudeOwns.
 func claudeEnvironment(env []string, route Route, secret, configDir string) []string {
 	out := make([]string, 0, len(env)+6)
 	for _, entry := range env {
 		key, _, _ := strings.Cut(entry, "=")
-		key = strings.ToUpper(key)
-		if strings.HasPrefix(key, "ANTHROPIC_") || (strings.HasPrefix(key, "CLAUDE_CODE_") && !claudeTelemetry(key)) ||
-			slices.Contains(claudeLoneEnv, key) {
+		if claudeOwns(key) {
 			continue
 		}
 		out = append(out, entry)
@@ -232,6 +228,16 @@ func claudeEnvironment(env []string, route Route, secret, configDir string) []st
 		claudeConfigDirEnv+"="+configDir,
 		claudeHostRoutingEnv+"=1",
 	)
+}
+
+// claudeOwns reports whether key can pick the model, route, key, effort,
+// permissions, or what claude loads, in any letter case, as Windows reads
+// it: every ANTHROPIC_ and CLAUDE_CODE_ variable but those of telemetry,
+// which stay the operator's choice, and each of claudeLoneEnv.
+func claudeOwns(key string) bool {
+	key = strings.ToUpper(key)
+	return strings.HasPrefix(key, "ANTHROPIC_") || (strings.HasPrefix(key, "CLAUDE_CODE_") && !claudeTelemetry(key)) ||
+		slices.Contains(claudeLoneEnv, key)
 }
 
 // claudeLoneEnv are the variables outside the ANTHROPIC_ and CLAUDE_CODE_

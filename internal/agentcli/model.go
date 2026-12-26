@@ -47,6 +47,11 @@ type ModelAdapter struct {
 	// and secret as its only credential, and configDir as its config
 	// directory.
 	Environ func(env []string, route Route, secret, configDir string) []string
+	// Owns, when set, reports whether the CLI reads the variable key for
+	// its model, route, credential, or settings, so that a step that gives
+	// it may run the CLI without a sign-in. Environ drops each such
+	// variable.
+	Owns func(key string) bool
 	// Config, when set, returns the variables that hold the CLI's config
 	// for route. The CLI's environment gets them after Environ.
 	Config func(route Route) []string

@@ -37,6 +37,7 @@ func init() {
 			HostCheck: checkCodexHost,
 			Use:       useCodexConnection,
 			Environ:   codexEnvironment,
+			Owns:      codexOwns,
 			Files:     codexConfig,
 		},
 		Telemetry: &Telemetry{Args: codexTelemetryArgs, Usage: codexRequestUsage},
@@ -170,22 +171,27 @@ func codexConfig(route Route) map[string][]byte {
 
 // codexEnvironment returns env with the relay secret as the only
 // credential of codex and home as its CODEX_HOME. It drops each variable
-// of the environment whose name starts with OPENAI_ or CODEX_, in any
-// letter case, as Windows reads them: OPENAI_API_KEY, OPENAI_BASE_URL, and
-// CODEX_API_KEY among them can give the CLI another route or credential.
-// The relay's address is in the config of home.
+// of codexOwns. The relay's address is in the config of home.
 func codexEnvironment(env []string, _ Route, secret, home string) []string {
 	out := make([]string, 0, len(env)+4)
 	for _, entry := range env {
 		key, _, _ := strings.Cut(entry, "=")
-		key = strings.ToUpper(key)
-		if strings.HasPrefix(key, "OPENAI_") || strings.HasPrefix(key, "CODEX_") || key == relayKeyEnv {
+		if codexOwns(key) {
 			continue
 		}
 		out = append(out, entry)
 	}
 	out = LoopbackNoProxy(out)
 	return append(out, codexHomeEnv+"="+home, relayKeyEnv+"="+secret)
+}
+
+// codexOwns reports whether key starts with OPENAI_ or CODEX_, in any
+// letter case, as Windows reads it, or is the variable of the relay's
+// secret: OPENAI_API_KEY, OPENAI_BASE_URL, and CODEX_API_KEY among them can
+// give the CLI another route or credential.
+func codexOwns(key string) bool {
+	key = strings.ToUpper(key)
+	return strings.HasPrefix(key, "OPENAI_") || strings.HasPrefix(key, "CODEX_") || key == relayKeyEnv
 }
 
 // The codex driver of Spec 091, "The provider codex": `codex exec --json`
