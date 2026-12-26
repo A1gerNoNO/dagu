@@ -75,11 +75,11 @@ func runSandboxSignIn(ctx *Context, args []string) error {
 	if err := knownSignIn(list, cli); err != nil {
 		return err
 	}
-	label := signInLabel(ctx, ns, cli)
+	scope := signInScope(ctx, ns)
 	stderr := ctx.Command.ErrOrStderr()
 	sb, err := sandboxstep.OpenSignIn(ctx, host, sandboxstep.SignInRequest{Namespace: ns, CLI: cli, Image: image, Log: stderr})
 	if err != nil {
-		return fmt.Errorf("sign %s in: %w", label, err)
+		return fmt.Errorf("sign %s in%s: %w", cli, scope, err)
 	}
 	defer func() { _ = sb.Close() }()
 	err = runShell(func(vars []string) (*guest.Cmd, error) {
@@ -95,7 +95,7 @@ func runSandboxSignIn(ctx *Context, args []string) error {
 	case !signedIn:
 		return fmt.Errorf("%s ended without a sign-in", cli)
 	}
-	_, err = fmt.Fprintf(ctx.Command.OutOrStdout(), "Signed %s in.\n", label)
+	_, err = fmt.Fprintf(ctx.Command.OutOrStdout(), "Signed %s in%s.\n", cli, scope)
 	return err
 }
 
@@ -121,15 +121,15 @@ that runs the CLI meanwhile can fail.`,
 		if err := knownSignIn(list, cli); err != nil {
 			return err
 		}
-		label := signInLabel(ctx, ns, cli)
+		scope := signInScope(ctx, ns)
 		err = owner.SignOut(ctx, host, ns, cli)
 		switch {
 		case errors.Is(err, owner.ErrNotFound):
-			return fmt.Errorf("%s has no sign-in", label)
+			return fmt.Errorf("%s has no sign-in%s", cli, scope)
 		case err != nil:
-			return fmt.Errorf("sign %s out: %w", label, err)
+			return fmt.Errorf("sign %s out%s: %w", cli, scope, err)
 		}
-		_, err = fmt.Fprintf(ctx.Command.OutOrStdout(), "Signed %s out.\n", label)
+		_, err = fmt.Fprintf(ctx.Command.OutOrStdout(), "Signed %s out%s.\n", cli, scope)
 		return err
 	})
 }
@@ -174,13 +174,13 @@ func knownSignIn(list []owner.SignIn, cli string) error {
 	return fmt.Errorf("%q is no agent CLI that Dagu signs in; these are %s", cli, strings.Join(names, ", "))
 }
 
-// signInLabel names the sign-in of cli for ns, with the namespace while
-// namespaces are on.
-func signInLabel(ctx *Context, ns owner.Namespace, cli string) string {
+// signInScope names ns, the namespace of a sign-in, at the end of a
+// message, while namespaces are on.
+func signInScope(ctx *Context, ns owner.Namespace) string {
 	if ctx.Config.NamespacesEnabled {
-		return cli + " for namespace " + ns.Name
+		return " for namespace " + ns.Name
 	}
-	return cli
+	return ""
 }
 
 // writeSignIns writes list as a table.
