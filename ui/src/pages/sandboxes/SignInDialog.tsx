@@ -27,8 +27,9 @@ import { type SignInTarget, useSignIns } from './useSignIns';
  * image of a CLI that needs one; where the terminal cannot open, the dialog
  * gives the command to run on the host, which names the namespace as that
  * host knows it. When the sign-in ends, the dialog reads the sign-ins again
- * and says whether the CLI is signed in. retry tells that a step waits for
- * the sign-in, which the person retries then.
+ * and says whether the CLI is signed in. onClose gets whether it was. retry
+ * tells that a step waits for the sign-in, which retries once the dialog
+ * closes signed in.
  */
 export function SignInDialog({
   target,
@@ -37,7 +38,7 @@ export function SignInDialog({
 }: {
   target: SignInTarget;
   retry?: boolean;
-  onClose: () => void;
+  onClose: (signedIn: boolean) => void;
 }): React.ReactElement {
   const { ts } = useI18n();
   const imageId = React.useId();
@@ -104,7 +105,7 @@ export function SignInDialog({
   }
 
   return (
-    <Dialog open onOpenChange={(next) => !next && onClose()}>
+    <Dialog open onOpenChange={(next) => !next && onClose(!!signedIn)}>
       <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>{ts('Sign in {cli}', { cli: target.cli })}</DialogTitle>
@@ -181,10 +182,8 @@ export function SignInDialog({
               {signedIn
                 ? retry
                   ? ts(
-                      '{cli} is signed in. Retry the step to run it with the sign-in.',
-                      {
-                        cli: target.cli,
-                      }
+                      '{cli} is signed in. The step retries once this dialog closes.',
+                      { cli: target.cli }
                     )
                   : ts('{cli} is signed in.', { cli: target.cli })
                 : ts('{cli} has no sign-in yet.', { cli: target.cli })}

@@ -132,8 +132,6 @@ export const sandboxMessages = defineMessages({
     'Dagu knows no Linux build of {cli}, so the image of the sign-in must have it.':
       'Dagu knows no Linux build of {cli}, so the image of the sign-in must have it.',
     '{cli} is signed in.': '{cli} is signed in.',
-    '{cli} is signed in. Retry the step to run it with the sign-in.':
-      '{cli} is signed in. Retry the step to run it with the sign-in.',
     '{cli} has no sign-in yet.': '{cli} has no sign-in yet.',
     'This deletes the sign-in of {cli}, with the settings and the sessions that it keeps beside it. Agent steps that run {cli} without a model connection or its API key fail until a person signs it in again.':
       'This deletes the sign-in of {cli}, with the settings and the sessions that it keeps beside it. Agent steps that run {cli} without a model connection or its API key fail until a person signs it in again.',
@@ -262,8 +260,6 @@ export const sandboxMessages = defineMessages({
     'Dagu knows no Linux build of {cli}, so the image of the sign-in must have it.':
       'Dagu 没有 {cli} 的 Linux 构建，因此登录所用的镜像必须包含它。',
     '{cli} is signed in.': '{cli} 已登录。',
-    '{cli} is signed in. Retry the step to run it with the sign-in.':
-      '{cli} 已登录。请重试该步骤，以使用此登录运行它。',
     '{cli} has no sign-in yet.': '{cli} 尚未登录。',
     'This deletes the sign-in of {cli}, with the settings and the sessions that it keeps beside it. Agent steps that run {cli} without a model connection or its API key fail until a person signs it in again.':
       '这会删除 {cli} 的登录，以及它保存在旁边的设置和会话。在没有模型连接或 API 密钥的情况下运行 {cli} 的 Agent 步骤会失败，直到有人重新登录。',
@@ -401,8 +397,6 @@ export const sandboxMessages = defineMessages({
     'Dagu knows no Linux build of {cli}, so the image of the sign-in must have it.':
       'Dagu は {cli} の Linux ビルドを持たないため、サインインのイメージに含まれている必要があります。',
     '{cli} is signed in.': '{cli} はサインイン済みです。',
-    '{cli} is signed in. Retry the step to run it with the sign-in.':
-      '{cli} はサインイン済みです。ステップを再試行すると、このサインインで実行されます。',
     '{cli} has no sign-in yet.': '{cli} はまだサインインしていません。',
     'This deletes the sign-in of {cli}, with the settings and the sessions that it keeps beside it. Agent steps that run {cli} without a model connection or its API key fail until a person signs it in again.':
       '{cli} のサインインを、その横に保存された設定やセッションとともに削除します。モデル接続も API キーもなしに {cli} を実行するエージェントステップは、再度サインインするまで失敗します。',
@@ -540,8 +534,6 @@ export const sandboxMessages = defineMessages({
     'Dagu knows no Linux build of {cli}, so the image of the sign-in must have it.':
       'Dagu kennt keinen Linux-Build von {cli}, daher muss das Image der Anmeldung es enthalten.',
     '{cli} is signed in.': '{cli} ist angemeldet.',
-    '{cli} is signed in. Retry the step to run it with the sign-in.':
-      '{cli} ist angemeldet. Wiederholen Sie den Schritt, um ihn mit der Anmeldung auszuführen.',
     '{cli} has no sign-in yet.': '{cli} ist noch nicht angemeldet.',
     'This deletes the sign-in of {cli}, with the settings and the sessions that it keeps beside it. Agent steps that run {cli} without a model connection or its API key fail until a person signs it in again.':
       'Dies löscht die Anmeldung von {cli}, mit den Einstellungen und Sitzungen, die es daneben speichert. Agent-Schritte, die {cli} ohne Modellverbindung und ohne ihren API-Schlüssel ausführen, schlagen fehl, bis eine Person es wieder anmeldet.',
@@ -677,8 +669,6 @@ export const sandboxMessages = defineMessages({
     'Dagu knows no Linux build of {cli}, so the image of the sign-in must have it.':
       'Dagu ne connaît aucune version Linux de {cli}, l’image de la connexion doit donc la contenir.',
     '{cli} is signed in.': '{cli} est connectée.',
-    '{cli} is signed in. Retry the step to run it with the sign-in.':
-      '{cli} est connectée. Relancez l’étape pour l’exécuter avec cette connexion.',
     '{cli} has no sign-in yet.': '{cli} n’est pas encore connectée.',
     'This deletes the sign-in of {cli}, with the settings and the sessions that it keeps beside it. Agent steps that run {cli} without a model connection or its API key fail until a person signs it in again.':
       'Cela supprime la connexion de {cli}, avec les réglages et les sessions qu’elle garde à côté. Les étapes d’agent qui exécutent {cli} sans connexion de modèle ni sa clé d’API échouent jusqu’à ce qu’une personne la connecte de nouveau.',

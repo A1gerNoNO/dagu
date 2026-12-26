@@ -31,17 +31,19 @@ const LOCAL_WORKER = 'local';
  * The sandbox of the latest attempt of a step: its name, its image and the
  * digest of that, each limit that it reached, and the destinations that it
  * refused. A `harness.run` step that failed because its CLI had no sign-in
- * offers an admin the sign-in of that CLI. workerId is the worker of the
- * run, on whose host the sandbox is.
+ * offers an admin the sign-in of that CLI, after which it calls retry, when
+ * given. workerId is the worker of the run, on whose host the sandbox is.
  */
 export function StepSandbox({
   node,
   sandbox,
   workerId,
+  retry,
 }: {
   node: ApiNode;
   sandbox: NodeSandbox;
   workerId?: string;
+  retry?: () => void;
 }) {
   const { ts } = useI18n();
   const limits = sandbox.limits ?? [];
@@ -83,7 +85,7 @@ export function StepSandbox({
       {notSignedIn.length > 0 &&
         isHarnessStep(node.step) &&
         node.status === NodeStatus.Failed && (
-          <StepSignIn clis={notSignedIn} workerId={workerId} />
+          <StepSignIn clis={notSignedIn} workerId={workerId} retry={retry} />
         )}
     </section>
   );
@@ -136,10 +138,18 @@ function RefusedList({ refused }: { refused: string[] }) {
  * that of the node, or of the worker of a run on a worker. A run of a
  * worker that is not connected, or that does not manage the sandboxes of
  * its host, as one of an older release, points to the command that the
- * error of the step names instead. Once the CLI is signed in, the person
- * retries the step.
+ * error of the step names instead. Once the CLI is signed in, retry retries
+ * the step, when given.
  */
-function StepSignIn({ clis, workerId }: { clis: string[]; workerId?: string }) {
+function StepSignIn({
+  clis,
+  workerId,
+  retry,
+}: {
+  clis: string[];
+  workerId?: string;
+  retry?: () => void;
+}) {
   const remoteNode = useRemoteNode();
   const namespace = useRequestNamespace();
   const access = useShellAccess(remoteNode, namespace);
@@ -151,6 +161,7 @@ function StepSignIn({ clis, workerId }: { clis: string[]; workerId?: string }) {
         worker={workerId}
         remoteNode={remoteNode}
         namespace={namespace}
+        retry={retry}
       />
     );
   }
@@ -160,6 +171,7 @@ function StepSignIn({ clis, workerId }: { clis: string[]; workerId?: string }) {
       remoteNode={remoteNode}
       namespace={namespace}
       host=""
+      retry={retry}
     />
   );
 }
@@ -174,11 +186,13 @@ function WorkerSignIn({
   worker,
   remoteNode,
   namespace,
+  retry,
 }: {
   clis: string[];
   worker: string;
   remoteNode: string;
   namespace: string;
+  retry?: () => void;
 }) {
   const { hosts, loading } = useSandboxHosts(remoteNode);
   if (loading) return null;
@@ -195,13 +209,15 @@ function WorkerSignIn({
       namespace={namespace}
       host={hostID(host)}
       hostName={host.name}
+      retry={retry}
     />
   );
 }
 
 /**
  * A button per CLI of clis that opens the sign-in for namespace on host,
- * once the sign-ins of the host tell which CLI needs an image.
+ * once the sign-ins of the host tell which CLI needs an image. With retry,
+ * a dialog that closes signed in calls it.
  */
 function SignInButtons({
   clis,
@@ -209,12 +225,14 @@ function SignInButtons({
   namespace,
   host,
   hostName,
+  retry,
 }: {
   clis: string[];
   remoteNode: string;
   namespace: string;
   host: string;
   hostName?: string;
+  retry?: () => void;
 }) {
   const { ts } = useI18n();
   const [target, setTarget] = useState<SignInTarget | null>(null);
@@ -250,11 +268,22 @@ function SignInButtons({
           }
         >
           <KeyRound aria-hidden="true" />
-          {ts('Sign in {cli}', { cli })}
+          {!retry
+            ? ts('Sign in {cli}', { cli })
+            : clis.length === 1
+              ? ts('Sign in and retry')
+              : ts('Sign in {cli} and retry', { cli })}
         </Button>
       ))}
       {target && (
-        <SignInDialog target={target} retry onClose={() => setTarget(null)} />
+        <SignInDialog
+          target={target}
+          retry={!!retry}
+          onClose={(signedIn) => {
+            setTarget(null);
+            if (signedIn) retry?.();
+          }}
+        />
       )}
     </div>
   );
