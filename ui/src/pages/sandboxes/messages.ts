@@ -137,8 +137,8 @@ export const sandboxMessages = defineMessages({
     '{cli} has no sign-in yet.': '{cli} has no sign-in yet.',
     'This deletes the sign-in of {cli}, with the settings and the sessions that it keeps beside it. Agent steps that run {cli} without a model connection or its API key fail until a person signs it in again.':
       'This deletes the sign-in of {cli}, with the settings and the sessions that it keeps beside it. Agent steps that run {cli} without a model connection or its API key fail until a person signs it in again.',
-    'The step ran on the host of the worker {worker}. On that host, run:':
-      'The step ran on the host of the worker {worker}. On that host, run:',
+    'The step ran on the host of the worker {worker}, which this server cannot reach now. On that host, run the command that the error of the step names.':
+      'The step ran on the host of the worker {worker}, which this server cannot reach now. On that host, run the command that the error of the step names.',
   },
   'zh-CN': {
     Beta: 'Beta',
@@ -267,8 +267,8 @@ export const sandboxMessages = defineMessages({
     '{cli} has no sign-in yet.': '{cli} 尚未登录。',
     'This deletes the sign-in of {cli}, with the settings and the sessions that it keeps beside it. Agent steps that run {cli} without a model connection or its API key fail until a person signs it in again.':
       '这会删除 {cli} 的登录，以及它保存在旁边的设置和会话。在没有模型连接或 API 密钥的情况下运行 {cli} 的 Agent 步骤会失败，直到有人重新登录。',
-    'The step ran on the host of the worker {worker}. On that host, run:':
-      '该步骤在 Worker {worker} 的主机上运行。请在该主机上运行：',
+    'The step ran on the host of the worker {worker}, which this server cannot reach now. On that host, run the command that the error of the step names.':
+      '该步骤在 Worker {worker} 的主机上运行，此服务器目前无法连接到它。请在该主机上运行步骤错误中给出的命令。',
   },
   ja: {
     Beta: 'ベータ',
@@ -406,8 +406,8 @@ export const sandboxMessages = defineMessages({
     '{cli} has no sign-in yet.': '{cli} はまだサインインしていません。',
     'This deletes the sign-in of {cli}, with the settings and the sessions that it keeps beside it. Agent steps that run {cli} without a model connection or its API key fail until a person signs it in again.':
       '{cli} のサインインを、その横に保存された設定やセッションとともに削除します。モデル接続も API キーもなしに {cli} を実行するエージェントステップは、再度サインインするまで失敗します。',
-    'The step ran on the host of the worker {worker}. On that host, run:':
-      'ステップはワーカー {worker} のホストで実行されました。そのホストで次を実行してください：',
+    'The step ran on the host of the worker {worker}, which this server cannot reach now. On that host, run the command that the error of the step names.':
+      'ステップはワーカー {worker} のホストで実行されましたが、このサーバーは現在そのワーカーに接続できません。そのホストで、ステップのエラーに示されたコマンドを実行してください。',
   },
   de: {
     Beta: 'Beta',
@@ -545,8 +545,8 @@ export const sandboxMessages = defineMessages({
     '{cli} has no sign-in yet.': '{cli} ist noch nicht angemeldet.',
     'This deletes the sign-in of {cli}, with the settings and the sessions that it keeps beside it. Agent steps that run {cli} without a model connection or its API key fail until a person signs it in again.':
       'Dies löscht die Anmeldung von {cli}, mit den Einstellungen und Sitzungen, die es daneben speichert. Agent-Schritte, die {cli} ohne Modellverbindung und ohne ihren API-Schlüssel ausführen, schlagen fehl, bis eine Person es wieder anmeldet.',
-    'The step ran on the host of the worker {worker}. On that host, run:':
-      'Der Schritt lief auf dem Host des Workers {worker}. Führen Sie auf diesem Host aus:',
+    'The step ran on the host of the worker {worker}, which this server cannot reach now. On that host, run the command that the error of the step names.':
+      'Der Schritt lief auf dem Host des Workers {worker}, den dieser Server gerade nicht erreicht. Führen Sie auf diesem Host den Befehl aus, den der Fehler des Schritts nennt.',
   },
   fr: {
     Beta: 'Bêta',
@@ -682,7 +682,7 @@ export const sandboxMessages = defineMessages({
     '{cli} has no sign-in yet.': '{cli} n’est pas encore connectée.',
     'This deletes the sign-in of {cli}, with the settings and the sessions that it keeps beside it. Agent steps that run {cli} without a model connection or its API key fail until a person signs it in again.':
       'Cela supprime la connexion de {cli}, avec les réglages et les sessions qu’elle garde à côté. Les étapes d’agent qui exécutent {cli} sans connexion de modèle ni sa clé d’API échouent jusqu’à ce qu’une personne la connecte de nouveau.',
-    'The step ran on the host of the worker {worker}. On that host, run:':
-      'L’étape s’est exécutée sur l’hôte du Worker {worker}. Sur cet hôte, exécutez\u00a0:',
+    'The step ran on the host of the worker {worker}, which this server cannot reach now. On that host, run the command that the error of the step names.':
+      'L’étape s’est exécutée sur l’hôte du Worker {worker}, que ce serveur ne peut pas joindre pour l’instant. Sur cet hôte, exécutez la commande que donne l’erreur de l’étape.',
   },
 });

@@ -19,9 +19,10 @@ import (
 
 // ListSandboxSignIns lists, for each agent CLI that a person can sign in,
 // whether it has a sign-in for a namespace on a host, to a caller who can
-// see the DAGs of the namespace (Spec 117, "Agents").
+// see the DAGs of the namespace (Spec 117, "Agents"). On the host of a
+// worker, it gives the ID by which a command there names the namespace.
 func (a *API) ListSandboxSignIns(ctx context.Context, request api.ListSandboxSignInsRequestObject) (api.ListSandboxSignInsResponseObject, error) {
-	host, _, err := a.sandboxHost(ctx, request.Params.Host)
+	host, worker, err := a.sandboxHost(ctx, request.Params.Host)
 	if err != nil {
 		return nil, err
 	}
@@ -34,6 +35,9 @@ func (a *API) ListSandboxSignIns(ctx context.Context, request api.ListSandboxSig
 		return nil, sandboxHostError(err)
 	}
 	resp := api.ListSandboxSignIns200JSONResponse{SignIns: make([]api.SandboxSignIn, 0, len(list))}
+	if worker != "" && ns.ID != "" {
+		resp.NamespaceId = &ns.ID
+	}
 	for _, in := range list {
 		cli, ok := agentcli.Lookup(in.CLI)
 		resp.SignIns = append(resp.SignIns, api.SandboxSignIn{

@@ -907,15 +907,15 @@ commands of the same name:
   and the UI then says whether the CLI is signed in. The audit log has the
   start of the terminal with the CLI, but not what the person types in it,
   such as the code of the sign-in. Where the terminal cannot open, the UI gives
-  the command of `dagu sandbox sign-in` instead, as for a shell. Before a
-  sign-out, the UI says what goes with the sign-in, and the audit log has the
-  sign-out.
+  the command of `dagu sandbox sign-in` instead, as for a shell, which names a
+  namespace by its ID on the host of a worker. Before a sign-out, the UI says
+  what goes with the sign-in, and the audit log has the sign-out.
 - The details of a `harness.run` step that failed because its CLI had no
   sign-in and no key offer the sign-in of that CLI for the namespace of the run,
   on the host where the step ran, also for a run on a worker that is connected
   and manages the sandboxes of its host. After the sign-in, the person retries
-  the step. For a run on another worker, they give the command of
-  `dagu sandbox sign-in` instead, and name the worker on whose host it runs.
+  the step. For a run on another worker, they say to run the command that the
+  error of the step names on the host of that worker.
 - The pages of sandboxes change the settings of no sandbox. The DAG describes
   them, and the form of a step writes the field `sandbox` of that step.
 - The form of a step offers a sandbox to a step that

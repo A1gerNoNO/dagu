@@ -12,10 +12,8 @@ import { I18nTemplate } from '@/i18n/I18nTemplate';
 import { useI18n } from '@/i18n/I18nProvider';
 import { isHarnessStep } from '@/lib/harness-step';
 import { useShellAccess } from '@/pages/sandboxes/access';
-import { CopyableBlock } from '@/pages/sandboxes/CopyableBlock';
 import { HostLoadError } from '@/pages/sandboxes/HostLoadError';
 import { hostID, useSandboxHosts } from '@/pages/sandboxes/hosts';
-import { signInCommand } from '@/pages/sandboxes/ShellCommand';
 import { SignInDialog } from '@/pages/sandboxes/SignInDialog';
 import { type SignInTarget, useSignIns } from '@/pages/sandboxes/useSignIns';
 import type { ApiNode } from '../contracts';
@@ -137,8 +135,9 @@ function RefusedList({ refused }: { refused: string[] }) {
  * signs it in for the namespace of the run on the host where the step ran:
  * that of the node, or of the worker of a run on a worker. A run of a
  * worker that is not connected, or that does not manage the sandboxes of
- * its host, as one of an older release, gets the command to run on that
- * host instead. Once the CLI is signed in, the person retries the step.
+ * its host, as one of an older release, points to the command that the
+ * error of the step names instead. Once the CLI is signed in, the person
+ * retries the step.
  */
 function StepSignIn({ clis, workerId }: { clis: string[]; workerId?: string }) {
   const remoteNode = useRemoteNode();
@@ -167,8 +166,8 @@ function StepSignIn({ clis, workerId }: { clis: string[]; workerId?: string }) {
 
 /**
  * The buttons that sign clis in on the host of the worker worker while it
- * is connected and manages the sandboxes of its host, or else the commands
- * to run there. It shows nothing while it reads the hosts.
+ * is connected and manages the sandboxes of its host, or else where the
+ * command to run there is. It shows nothing while it reads the hosts.
  */
 function WorkerSignIn({
   clis,
@@ -187,9 +186,7 @@ function WorkerSignIn({
     (item) => item.connected && item.workers.includes(worker)
   );
   if (!host) {
-    return (
-      <WorkerSignInCommand worker={worker} clis={clis} namespace={namespace} />
-    );
+    return <WorkerSignInCommand worker={worker} />;
   }
   return (
     <SignInButtons
@@ -264,31 +261,17 @@ function SignInButtons({
 }
 
 /**
- * The commands that sign clis in on the host of the worker worker, which
- * the server cannot reach.
+ * Points to the command that the error of the step names, which signs its
+ * CLI in on the host of the worker worker, which the server cannot reach:
+ * only that error knows how that host names the namespace.
  */
-function WorkerSignInCommand({
-  worker,
-  clis,
-  namespace,
-}: {
-  worker: string;
-  clis: string[];
-  namespace: string;
-}) {
-  const { ts } = useI18n();
+function WorkerSignInCommand({ worker }: { worker: string }) {
   return (
-    <div className="space-y-1.5 pt-1 text-sm">
-      <p className="text-muted-foreground">
-        <I18nTemplate
-          text="The step ran on the host of the worker {worker}. On that host, run:"
-          values={{ worker: <code className="text-xs">{worker}</code> }}
-        />
-      </p>
-      <CopyableBlock
-        text={clis.map((cli) => signInCommand(cli, namespace)).join('\n')}
-        label={ts('Copy the command')}
+    <p className="pt-1 text-sm text-muted-foreground">
+      <I18nTemplate
+        text="The step ran on the host of the worker {worker}, which this server cannot reach now. On that host, run the command that the error of the step names."
+        values={{ worker: <code className="text-xs">{worker}</code> }}
       />
-    </div>
+    </p>
   );
 }

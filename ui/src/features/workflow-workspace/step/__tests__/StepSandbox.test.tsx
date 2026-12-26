@@ -64,6 +64,10 @@ function signInsQueries(): unknown[] {
     .map(([, init]) => init?.params.query);
 }
 
+// The ID of the namespace payments, which the sign-ins of the host of a
+// worker give.
+const PAYMENTS_ID = '6f1c2a5e-3b7d-4e8a-9c0f-1d2e3f4a5b6c';
+
 // The hosts of sandboxes that the server lists: its own, and that of the
 // worker gpu-1, which connected is whether it is connected. Each host lists
 // the sign-ins of signIns.
@@ -85,15 +89,18 @@ function serveHosts(connected = true) {
       workers: ['gpu-1'],
     },
   ];
-  useQueryMock.mockImplementation((path: string) => {
-    if (path === '/sandboxes/hosts') {
-      return { data: { hosts }, mutate: vi.fn() };
+  useQueryMock.mockImplementation(
+    (path: string, init: { params: { query: { host?: string } } } | null) => {
+      if (path === '/sandboxes/hosts') {
+        return { data: { hosts }, mutate: vi.fn() };
+      }
+      const read = () => ({
+        signIns: signIns.list,
+        namespaceId: init?.params.query.host ? PAYMENTS_ID : undefined,
+      });
+      return { data: read(), mutate: vi.fn(async () => read()) };
     }
-    return {
-      data: { signIns: signIns.list },
-      mutate: vi.fn(async () => ({ signIns: signIns.list })),
-    };
-  });
+  );
 }
 
 const harness = { executorConfig: { type: 'harness', config: {} } };
@@ -241,9 +248,30 @@ describe('StepSandbox', () => {
     );
   });
 
+  // A command on the host of a worker names the namespace by the ID that the
+  // server gives, since the registry of that host need not hold it.
+  it('names the namespace by its ID in the command of a sign-in on the host of a worker', async () => {
+    renderSandbox(
+      { notSignedIn: ['claude'] },
+      NodeStatus.Failed,
+      harness,
+      'edge-1',
+      'edge-1',
+      'gpu-1'
+    );
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Sign in claude' })
+    );
+    expect(
+      screen.getByText(`dagu sandbox sign-in --namespace ${PAYMENTS_ID} claude`)
+    ).toBeVisible();
+  });
+
   // The web terminal reaches no worker that is not connected, nor one that
   // does not manage the sandboxes of its host, as one of an older release.
-  it('gives the command of the sign-in and the worker for a run on a worker it cannot reach', () => {
+  // The error of the step names the command for that host.
+  it('points to the error of the step for a run on a worker it cannot reach', () => {
     serveHosts(false);
     renderSandbox(
       { notSignedIn: ['claude'] },
@@ -257,7 +285,7 @@ describe('StepSandbox', () => {
     expect(screen.queryByRole('button', { name: 'Sign in claude' })).toBeNull();
     expect(screen.getByText('gpu-1')).toBeVisible();
     expect(
-      screen.getByText('dagu sandbox sign-in --namespace payments claude')
+      screen.getByText(/run the command that the error of the step names/)
     ).toBeVisible();
   });
 

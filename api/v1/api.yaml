@@ -24809,6 +24809,9 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/SandboxSignIn"
+        namespaceId:
+          type: string
+          description: "ID of a namespace other than the default one, on the host of a worker, where dagu sandbox sign-in names the namespace by it: the registry of that host need not hold the namespace"
       required:
         - signIns
 

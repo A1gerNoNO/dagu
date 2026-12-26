@@ -27,9 +27,9 @@ export function shellCommand(
 }
 
 /**
- * The command that signs the agent CLI cli in for namespace on its host,
- * in a sandbox of its own made from image. namespace is empty while
- * namespaces are off, and image for the default one.
+ * The command that signs the agent CLI cli in for namespace, a name or an
+ * ID, on its host, in a sandbox of its own made from image. namespace is
+ * empty while namespaces are off, and image for the default one.
  */
 export function signInCommand(
   cli: string,

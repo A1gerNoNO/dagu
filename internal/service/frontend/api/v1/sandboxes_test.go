@@ -445,15 +445,19 @@ func TestSandboxes_Namespaces(t *testing.T) {
 
 // The sign-ins of a namespace show to a caller who sees its DAGs, with the
 // default namespace when the request names none, and say which CLI needs
-// an image that has it. A sign-out needs the role admin, fails for a CLI
-// without a sign-in, and the audit log records it with the CLI and the
-// namespace.
+// an image that has it, and on the host of a worker the ID of the
+// namespace. A sign-out needs the role admin, fails for a CLI without a
+// sign-in, and the audit log records it with the CLI and the namespace.
 func TestSandboxes_SignIns(t *testing.T) {
 	t.Parallel()
 	host := newFakeSandboxHost()
+	workers := fakeWorkerSandboxes{
+		hosts: []localapi.WorkerSandboxHost{{ID: "gpu", Name: "gpu-1", Ready: true, Connected: true, Workers: []string{"gpu-1"}}},
+		host:  map[string]localapi.SandboxHost{"gpu": newFakeSandboxHost()},
+	}
 	server, admin := setupNamespaceDAGsServerWith(t, func(cfg *config.Config) {
 		cfg.Server.Audit.Enabled = true
-	}, test.WithServerOptions(frontend.WithSandboxHost(host)))
+	}, test.WithServerOptions(frontend.WithSandboxHost(host), frontend.WithAPIOption(localapi.WithWorkerSandboxes(workers))))
 	p, err := namespaceregistry.New(server.Config.Paths.DataDir).Get(server.Context, "payments")
 	require.NoError(t, err)
 	payments := owner.Namespace{ID: p.ID, Name: p.Name}
@@ -463,16 +467,19 @@ func TestSandboxes_SignIns(t *testing.T) {
 	operator := createAPIKey(t, server, admin, newNamespaceAPIKeyRequest("payments-operator",
 		api.NamespaceGrant{Namespace: "payments", Role: api.UserRoleOperator})).Key
 
-	signIns := func(token, query string) []api.SandboxSignIn {
+	read := func(token, query string) api.SandboxSignInsResponse {
 		var list api.SandboxSignInsResponse
 		server.Client().Get("/api/v1/sandboxes/sign-ins"+query).WithBearerToken(token).ExpectStatus(http.StatusOK).Send(t).Unmarshal(t, &list)
-		return list.SignIns
+		return list
 	}
-	assert.Equal(t, []api.SandboxSignIn{
+	signIns := func(token, query string) []api.SandboxSignIn { return read(token, query).SignIns }
+	assert.Equal(t, api.SandboxSignInsResponse{SignIns: []api.SandboxSignIn{
 		{Cli: "claude", SignedIn: true},
 		{Cli: "codex"},
 		{Cli: "gemini", NeedsImage: true},
-	}, signIns(viewer, "?namespace=payments"))
+	}}, read(viewer, "?namespace=payments"))
+	// A command on the host of a worker names the namespace by its ID.
+	assert.Equal(t, payments.ID, valueOf(read(viewer, "?namespace=payments&host=gpu").NamespaceId))
 	assert.Equal(t, []api.SandboxSignIn{
 		{Cli: "claude"},
 		{Cli: "codex", SignedIn: true},

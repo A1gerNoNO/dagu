@@ -10066,6 +10066,8 @@ export interface components {
         SandboxLimit: SandboxLimit;
         SandboxSignInsResponse: {
             signIns: components["schemas"]["SandboxSignIn"][];
+            /** @description ID of a namespace other than the default one, on the host of a worker, where dagu sandbox sign-in names the namespace by it: the registry of that host need not hold the namespace */
+            namespaceId?: string;
         };
         /** @description An agent CLI that a person can sign in for the agent steps of a namespace that run it without a model connection or its API key */
         SandboxSignIn: {

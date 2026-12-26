@@ -25,9 +25,10 @@ import { type SignInTarget, useSignIns } from './useSignIns';
  * Signs the agent CLI of target in. The web terminal runs the sign-in in a
  * sandbox of its own once the dialog opens, or once the person named the
  * image of a CLI that needs one; where the terminal cannot open, the dialog
- * gives the command to run on the host. When the sign-in ends, the dialog
- * reads the sign-ins again and says whether the CLI is signed in. retry
- * tells that a step waits for the sign-in, which the person retries then.
+ * gives the command to run on the host, which names the namespace as that
+ * host knows it. When the sign-in ends, the dialog reads the sign-ins again
+ * and says whether the CLI is signed in. retry tells that a step waits for
+ * the sign-in, which the person retries then.
  */
 export function SignInDialog({
   target,
@@ -48,7 +49,7 @@ export function SignInDialog({
   // undefined while one runs or the read did not answer.
   const [signedIn, setSignedIn] = React.useState<boolean>();
   const [ended, setEnded] = React.useState(false);
-  const { mutate } = useSignIns(
+  const { data, mutate } = useSignIns(
     target.remoteNode,
     target.host,
     target.namespace
@@ -78,7 +79,7 @@ export function SignInDialog({
         host={target.host ? target.hostName || target.host : undefined}
         command={signInCommand(
           target.cli,
-          target.namespace,
+          data?.namespaceId ?? target.namespace,
           target.needsImage ? image.trim() || 'IMAGE' : ''
         )}
       />
