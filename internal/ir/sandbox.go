@@ -44,6 +44,18 @@ func (s Step) Sandboxed() bool {
 	return s.Sandbox != nil || s.InheritsSandbox
 }
 
+// SandboxedSteps returns the steps of d, its handlers, and the steps in the
+// body of a foreach step that run in a sandbox.
+func (d *DAG) SandboxedSteps() []*Step {
+	var steps []*Step
+	d.walkSteps(func(step *Step) {
+		if step.Sandboxed() {
+			steps = append(steps, step)
+		}
+	})
+	return steps
+}
+
 // HasSandboxedStep reports whether a step of d, a handler, or a step in the
 // body of a foreach step runs in a sandbox.
 func (d *DAG) HasSandboxedStep() bool {
