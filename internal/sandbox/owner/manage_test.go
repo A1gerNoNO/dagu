@@ -104,9 +104,9 @@ func TestNamespaceCreatedAgain(t *testing.T) {
 
 // TestShell checks that a shell makes a sandbox that does not exist, says
 // so, and marks it kept; that it runs the shell of root in /root, with a
-// terminal of its size; that it finds the programs of tools after those of
-// the image; that it takes a sandbox that a step uses with the settings that
-// it has, without a restart; and that a shell of another image is refused.
+// terminal of its size; that it sees the folders of the host that it shares;
+// that it takes a sandbox that a step uses with the settings that it has,
+// without a restart; and that a shell of another image is refused.
 func TestShell(t *testing.T) {
 	requireHost(t)
 	ctx := context.Background()
@@ -126,13 +126,12 @@ func TestShell(t *testing.T) {
 
 	tools := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(tools, "tool"), []byte("#!/bin/sh\necho tool ran\n"), 0o755))
-	require.NoError(t, os.WriteFile(filepath.Join(tools, "ls"), []byte("#!/bin/sh\necho not the ls of the image\n"), 0o755))
-	cmd, err = sb.Shell(ctx, []string{tools}, nil, "/bin/sh", "-c", "tool; ls -d /root")
+	cmd, err = sb.Shell(ctx, []owner.Share{{Path: tools, ReadOnly: true}}, nil, filepath.Join(tools, "tool"))
 	require.NoError(t, err)
 	out.Reset()
 	cmd.Stdout, cmd.Stderr = &out, &out
 	require.NoError(t, cmd.Run(), out.String())
-	assert.Equal(t, "tool ran\n/root\n", out.String())
+	assert.Equal(t, "tool ran\n", out.String())
 
 	// Without a command, it runs the shell that /etc/passwd names for root.
 	mustSh(t, sb, "sed -i 's,^root:\\(.*\\):/bin/sh$,root:\\1:/bin/ash,' /etc/passwd")

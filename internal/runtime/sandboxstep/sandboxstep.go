@@ -55,11 +55,10 @@ var errNoNamespace = errors.New("the coordinator did not name the namespace of t
 type Sandbox struct {
 	box     *owner.Sandbox
 	folders sandbox.Folders
-	// namespace is the namespace of the sandbox, and name its name, which
-	// is "" for a sandbox of the run.
+	// namespace is the namespace of the sandbox.
 	namespace owner.Namespace
-	name      string
-	// host runs the sandbox, and keeps the builds of agent CLIs.
+	// host runs the sandbox, and keeps the builds of agent CLIs and the
+	// sign-ins.
 	host owner.Host
 	// env is the whole environment of a command.
 	env    []string
@@ -131,7 +130,6 @@ func Open(ctx context.Context, log io.Writer) (_ *Sandbox, err error) {
 		box:       box,
 		folders:   runtime.SandboxFolders(ctx),
 		namespace: ns,
-		name:      sb.Name,
 		host:      host,
 		env:       commandEnv(box.Env(), stepVariables(env.Scope)),
 		dir:       env.WorkingDir,
@@ -199,20 +197,6 @@ func (s *Sandbox) watch(cmd *guest.Cmd) {
 	cmd.Limited = func(l guest.Limit) {
 		_, _ = fmt.Fprintln(s.log, l.Text)
 		s.record.Limited(l.Kind.String())
-	}
-}
-
-// SignInCommand returns the command that runs the agent CLI binary in the
-// sandbox, where a person can sign it in, or "" for a sandbox of the run,
-// which ends with the run. The command runs on the host of Worker.
-func (s *Sandbox) SignInCommand(binary string) string {
-	switch {
-	case s.name == "":
-		return ""
-	case s.namespace.Name == namespace.DefaultName:
-		return "dagu sandbox shell " + s.name + " -- " + binary
-	default:
-		return "dagu sandbox shell --namespace " + s.namespace.Name + " " + s.name + " -- " + binary
 	}
 }
 
@@ -284,12 +268,6 @@ func fetchCLI(ctx context.Context, host owner.Host, ns owner.Namespace, binary s
 // "dagu sandbox shell" and of the terminal of the UI (Spec 117, "Commands").
 type ShellSandbox struct {
 	box *owner.Sandbox
-	// host runs the sandbox, and keeps the builds of agent CLIs.
-	host owner.Host
-	// namespace is the namespace of the sandbox.
-	namespace owner.Namespace
-	// clis holds the builds of agent CLIs that the shells use until Close.
-	clis []*clicache.Held
 	// log gets the notes of the shells.
 	log io.Writer
 }
@@ -301,107 +279,26 @@ func OpenShell(ctx context.Context, host owner.Host, req owner.ShellRequest) (*S
 	if err != nil {
 		return nil, err
 	}
-	return &ShellSandbox{box: box, host: host, namespace: req.Namespace, log: req.Log}, nil
+	return &ShellSandbox{box: box, log: req.Log}, nil
 }
 
 // Shell returns a command that runs args, or the shell of root without
-// them, in /root. vars, such as TERM, add to its variables. The builds of
-// agent CLIs that Dagu downloaded on the host and that fit the sandbox are
-// at the end of its PATH, read-only, so that a person can sign a CLI in
-// (Spec 117, "Agents"). When the command is the program of a CLI whose
-// build Dagu knows, and the sandbox lacks the CLI, Dagu downloads the build
-// as for a step. When Dagu cannot share the builds with the sandbox, the
-// command runs without them, and the log says why. Like the command of a
-// step, it gets the name and email address of git on the host (Spec 117,
-// "Git"). The caller sets the terminal, the input, and the output.
+// them, in /root. vars, such as TERM, add to its variables. Like the command
+// of a step, it gets the name and email address of git on the host (Spec
+// 117, "Git"). The caller sets the terminal, the input, and the output.
 func (s *ShellSandbox) Shell(ctx context.Context, vars []string, args ...string) (*guest.Cmd, error) {
-	probe, err := s.box.Shell(ctx, nil, vars, args...)
+	cmd, err := s.box.Shell(ctx, nil, vars, args...)
 	if err != nil {
 		return nil, err
-	}
-	var cli []string
-	if len(args) > 0 && releaseOf(args[0]) != nil {
-		cli = args[:1]
-	}
-	paths, libc, err := lookUp(probe, cli...)
-	if err != nil {
-		return nil, fmt.Errorf("look up programs in the sandbox: %w", err)
-	}
-	var missing string
-	if len(cli) > 0 && paths[0] == "" {
-		missing = cli[0]
-	}
-	tools, err := s.addCLIs(ctx, libc, missing)
-	if err != nil {
-		return nil, err
-	}
-	var cmd *guest.Cmd
-	if len(tools) > 0 {
-		if cmd, err = s.box.Shell(ctx, tools, vars, args...); err != nil {
-			_, _ = fmt.Fprintf(s.log, "The shell runs without the agent CLIs that Dagu downloaded: %v\n", err)
-		}
-	}
-	if cmd == nil {
-		if cmd, err = s.box.Shell(ctx, nil, vars, args...); err != nil {
-			return nil, err
-		}
 	}
 	giveGitConfig(cmd, gitConfig(ctx, s.log), s.log)
 	return cmd, nil
 }
 
-// Close ends the use of the sandbox by the shells. Those that still run are
-// killed, and then the builds of agent CLIs that they used are released.
+// Close ends the use of the sandbox by the shells, and kills those that
+// still run.
 func (s *ShellSandbox) Close() error {
-	return errors.Join(s.box.Close(), releaseCLIs(s.clis))
-}
-
-// addCLIs holds for the shells the builds of agent CLIs that fit a sandbox
-// with libc, and returns their folders: each build that is in place on the
-// host, and the build of missing, a CLI that the sandbox lacks, which it
-// downloads as for a step. missing is "" for none. The builds in place are
-// held first, so that the room for the build of missing takes none of them.
-func (s *ShellSandbox) addCLIs(ctx context.Context, libc agentcli.Libc, missing string) ([]string, error) {
-	var dirs []string
-	add := func(held *clicache.Held) {
-		s.clis = append(s.clis, held)
-		dirs = append(dirs, filepath.Dir(held.Program))
-	}
-	for _, cli := range agentcli.All() {
-		if cli.Sandbox == nil || cli.Sandbox.Release == nil || cli.Harness.Binary == missing {
-			continue
-		}
-		build, ok := cli.Sandbox.Release.Build(goruntime.GOARCH, libc)
-		if !ok {
-			continue
-		}
-		held, err := owner.FindCLI(s.host, cli.Harness.Binary, build)
-		if err != nil {
-			return nil, err
-		}
-		if held != nil {
-			add(held)
-		}
-	}
-	if missing != "" {
-		held, err := fetchCLI(ctx, s.host, s.namespace, missing, releaseOf(missing), libc, s.log)
-		if err != nil {
-			return nil, err
-		}
-		add(held)
-	}
-	return dirs, nil
-}
-
-// releaseOf returns the Linux builds that Dagu knows of the agent CLI whose
-// program is binary, or nil.
-func releaseOf(binary string) *agentcli.Release {
-	for _, cli := range agentcli.All() {
-		if cli.Harness.Binary == binary && cli.Sandbox != nil {
-			return cli.Sandbox.Release
-		}
-	}
-	return nil
+	return s.box.Close()
 }
 
 // releaseCLIs ends the use of the builds of agent CLIs clis.

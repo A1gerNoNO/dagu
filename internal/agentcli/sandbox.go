@@ -23,11 +23,37 @@ type Sandbox struct {
 	// Release is the vendor's Linux build that Dagu adds to a sandbox that
 	// lacks the CLI, or nil when Dagu adds none.
 	Release *Release
-	// NotSignedIn is what the CLI prints when it has no sign-in and no key,
-	// or "" when it does not tell that apart from other failures.
+	// SignIn is how a person signs the CLI in for the steps of a namespace,
+	// or nil for a CLI that Dagu signs in for none.
+	SignIn *SignIn
+}
+
+// SignIn is how the sign-in of a person reaches the steps of a CLI in their
+// sandboxes. The CLI keeps it in a folder that Dagu keeps on the host for
+// each namespace, and that a command of the CLI sees only while it signs in
+// or runs for a step (Spec 117, "Agents").
+type SignIn struct {
+	// Home is the variable that names the folder of the CLI, in which it
+	// keeps its sign-in, its settings, and its sessions. Each of them
+	// replaces its file there by a rename, so a command sees the whole
+	// folder.
+	Home string
+	// Files are the paths in that folder, with slashes, of the files that
+	// the CLI writes once a person signed in. The folder holds a sign-in
+	// while it has all of them.
+	Files []string
+	// Args run the sign-in without a browser on the host: the CLI shows a
+	// link, and then takes a code or waits until the person entered one.
+	Args []string
+	// Env are the variables of the sign-in besides Home.
+	Env []string
+	// Quit is what a person types to leave the CLI once it signed in, for
+	// a CLI that does not end by itself then, or "".
+	Quit string
+	// NotSignedIn is what the CLI prints when it has no sign-in and no key.
 	NotSignedIn string
-	// KeyEnv is the variable in which the CLI finds its API key, which the
-	// error of a CLI without a sign-in names. It is set with NotSignedIn.
+	// KeyEnv is the variable in which the CLI finds its API key. A command
+	// with it, or with Home, uses no sign-in that Dagu keeps.
 	KeyEnv string
 }
 

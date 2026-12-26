@@ -27,6 +27,9 @@ type cliAttempt struct {
 	usage *usageReceiver
 	// gateway serves the MCP servers of a harness.run attempt, or is nil.
 	gateway *attemptGateway
+	// signIn tells that the CLI of an attempt in a sandbox sees the folder
+	// of the sign-in that Dagu keeps for it.
+	signIn bool
 	// stepLog takes the lines of the relay, the loopback servers, and the
 	// stderr of the CLI, which arrive from several goroutines.
 	stepLog io.Writer

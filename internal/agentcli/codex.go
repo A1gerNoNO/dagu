@@ -85,10 +85,17 @@ func init() {
 				"config", "profile",
 			},
 			Release: &codexRelease,
-			// codex exec reads its key from CODEX_API_KEY, not from
-			// OPENAI_API_KEY.
-			NotSignedIn: "Not logged in. Run `codex login`",
-			KeyEnv:      "CODEX_API_KEY",
+			SignIn: &SignIn{
+				Home:  codexHomeEnv,
+				Files: []string{"auth.json"},
+				// It prints a link and a code to enter there, and ends
+				// once the person entered it.
+				Args:        []string{"login", "--device-auth"},
+				NotSignedIn: "Not logged in. Run `codex login`",
+				// codex exec reads its key from CODEX_API_KEY, not from
+				// OPENAI_API_KEY.
+				KeyEnv: "CODEX_API_KEY",
+			},
 		},
 	})
 }

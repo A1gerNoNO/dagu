@@ -65,9 +65,13 @@
 // has, but the deny list of the host, and marks it kept.
 //
 //	sb, err := owner.OpenShell(ctx, host, req)
-//	cmd, err := sb.Shell(ctx, tools, vars, args...)
+//	cmd, err := sb.Shell(ctx, nil, vars, args...)
 //	err = cmd.Run()
 //	err = sb.Close()
+//
+// SignInDir, SignIns, SignOut, and DeleteSignIns keep, for each namespace,
+// the folders in which agent CLIs keep the sign-ins of people. Package
+// sandboxstep shares such a folder with the commands of a CLI alone.
 //
 // # Tests
 //

@@ -89,9 +89,16 @@ func init() {
 				"dangerouslyskippermissions", "allowdangerouslyskippermissions", "permissionmode", "allowedtools",
 				"restricted", "permissionprompts", "permissionprompttool", "settings",
 			},
-			Release:     &claudeRelease,
-			NotSignedIn: "Not logged in · Please run /login",
-			KeyEnv:      "ANTHROPIC_API_KEY",
+			Release: &claudeRelease,
+			SignIn: &SignIn{
+				Home:  claudeConfigDirEnv,
+				Files: []string{".credentials.json"},
+				// It prints a link, and takes the code that the page of
+				// the link shows.
+				Args:        []string{"auth", "login"},
+				NotSignedIn: "Not logged in · Please run /login",
+				KeyEnv:      "ANTHROPIC_API_KEY",
+			},
 		},
 	})
 }

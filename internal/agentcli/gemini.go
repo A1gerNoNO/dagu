@@ -57,10 +57,23 @@ func init() {
 			ToolCalls:     streamCalls,
 		},
 		Sandbox: &Sandbox{
-			Unattended:  map[string]any{"yolo": true},
-			Permission:  Refusal{"yolo", "approvalmode", "allowedtools"},
-			NotSignedIn: "Please set an Auth method",
-			KeyEnv:      "GEMINI_API_KEY",
+			Unattended: map[string]any{"yolo": true},
+			Permission: Refusal{"yolo", "approvalmode", "allowedtools"},
+			SignIn: &SignIn{
+				Home: geminiHomeEnv,
+				// A step needs the way to sign in that the settings name,
+				// which gemini writes once a person chose it, and the
+				// credentials of that sign-in.
+				Files: []string{".gemini/settings.json", ".gemini/oauth_creds.json"},
+				// gemini asks how to sign in, prints a link, and takes
+				// the code that the page of the link shows. It then waits
+				// for a prompt.
+				Args:        []string{"--" + geminiSkipTrustFlag},
+				Env:         []string{"NO_BROWSER=true"},
+				Quit:        "/quit",
+				NotSignedIn: "Please set an Auth method",
+				KeyEnv:      "GEMINI_API_KEY",
+			},
 		},
 	})
 }

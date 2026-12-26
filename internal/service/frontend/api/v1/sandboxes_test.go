@@ -39,13 +39,17 @@ import (
 // fakeSandboxHost is a host with the sandboxes of sandboxes, of which the
 // one called busy is in use. Like a file system that ignores case, as on
 // macOS, a stop or a deletion finds a sandbox by any spelling of its name.
+// Its agent CLIs are claude, codex, and gemini, which have a sign-in for
+// the namespaces that signedIn gives, by the key of namespaceKey.
 type fakeSandboxHost struct {
 	sandboxes []owner.Info
 
 	mu sync.Mutex
-	// actions has "stop namespace/name" or "delete namespace/name", with
-	// "@ID" after the name of a namespace other than the default one.
-	actions []string
+	// actions has "stop namespace/name", "delete namespace/name", or "sign
+	// out namespace/cli", with "@ID" after the name of a namespace other
+	// than the default one.
+	actions  []string
+	signedIn map[string][]string
 }
 
 func newFakeSandboxHost(sandboxes ...owner.Info) *fakeSandboxHost {
@@ -107,6 +111,33 @@ func (h *fakeSandboxHost) Check(context.Context) error {
 
 func (h *fakeSandboxHost) OpenShell(context.Context, namespace.Namespace, string, string, io.Writer) (terminal.Sandbox, error) {
 	return nil, errors.New("the test opens no shell")
+}
+
+func (h *fakeSandboxHost) OpenSignIn(context.Context, namespace.Namespace, string, string, io.Writer) (terminal.Sandbox, error) {
+	return nil, errors.New("the test opens no sign-in")
+}
+
+func (h *fakeSandboxHost) SignIns(_ context.Context, ns owner.Namespace) ([]owner.SignIn, error) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	var list []owner.SignIn
+	for _, cli := range []string{"claude", "codex", "gemini"} {
+		list = append(list, owner.SignIn{CLI: cli, SignedIn: slices.Contains(h.signedIn[namespaceKey(ns)], cli)})
+	}
+	return list, nil
+}
+
+func (h *fakeSandboxHost) SignOut(_ context.Context, ns owner.Namespace, cli string) error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	key := namespaceKey(ns)
+	i := slices.Index(h.signedIn[key], cli)
+	if i < 0 {
+		return fmt.Errorf("%w: %s has no sign-in", owner.ErrNotFound, cli)
+	}
+	h.signedIn[key] = slices.Delete(h.signedIn[key], i, i+1)
+	h.actions = append(h.actions, "sign out "+key+"/"+cli)
+	return nil
 }
 
 func (h *fakeSandboxHost) Unsupported() error { return nil }
@@ -410,6 +441,65 @@ func TestSandboxes_Namespaces(t *testing.T) {
 		"sandbox_stop " + namespaceKey(deleted),
 		"sandbox_delete " + namespaceKey(deleted),
 	}, audited)
+}
+
+// The sign-ins of a namespace show to a caller who sees its DAGs, with the
+// default namespace when the request names none, and say which CLI needs
+// an image that has it. A sign-out needs the role admin, fails for a CLI
+// without a sign-in, and the audit log records it with the CLI and the
+// namespace.
+func TestSandboxes_SignIns(t *testing.T) {
+	t.Parallel()
+	host := newFakeSandboxHost()
+	server, admin := setupNamespaceDAGsServerWith(t, func(cfg *config.Config) {
+		cfg.Server.Audit.Enabled = true
+	}, test.WithServerOptions(frontend.WithSandboxHost(host)))
+	p, err := namespaceregistry.New(server.Config.Paths.DataDir).Get(server.Context, "payments")
+	require.NoError(t, err)
+	payments := owner.Namespace{ID: p.ID, Name: p.Name}
+	host.signedIn = map[string][]string{namespaceKey(payments): {"claude"}, "default": {"codex"}}
+	viewer := createAPIKey(t, server, admin, newNamespaceAPIKeyRequest("payments-viewer",
+		api.NamespaceGrant{Namespace: "payments", Role: api.UserRoleViewer})).Key
+	operator := createAPIKey(t, server, admin, newNamespaceAPIKeyRequest("payments-operator",
+		api.NamespaceGrant{Namespace: "payments", Role: api.UserRoleOperator})).Key
+
+	signIns := func(token, query string) []api.SandboxSignIn {
+		var list api.SandboxSignInsResponse
+		server.Client().Get("/api/v1/sandboxes/sign-ins"+query).WithBearerToken(token).ExpectStatus(http.StatusOK).Send(t).Unmarshal(t, &list)
+		return list.SignIns
+	}
+	assert.Equal(t, []api.SandboxSignIn{
+		{Cli: "claude", SignedIn: true},
+		{Cli: "codex"},
+		{Cli: "gemini", NeedsImage: true},
+	}, signIns(viewer, "?namespace=payments"))
+	assert.Equal(t, []api.SandboxSignIn{
+		{Cli: "claude"},
+		{Cli: "codex", SignedIn: true},
+		{Cli: "gemini", NeedsImage: true},
+	}, signIns(admin, ""))
+	server.Client().Get("/api/v1/sandboxes/sign-ins?namespace=infra").WithBearerToken(viewer).ExpectStatus(http.StatusNotFound).Send(t)
+
+	server.Client().Delete("/api/v1/sandboxes/sign-ins?namespace=payments&cli=claude").WithBearerToken(operator).ExpectStatus(http.StatusForbidden).Send(t)
+	server.Client().Delete("/api/v1/sandboxes/sign-ins?cli=codex").WithBearerToken(operator).ExpectStatus(http.StatusNotFound).Send(t)
+	server.Client().Delete("/api/v1/sandboxes/sign-ins?namespace=payments&cli=codex").WithBearerToken(admin).ExpectStatus(http.StatusNotFound).Send(t)
+	server.Client().Delete("/api/v1/sandboxes/sign-ins?namespace=payments&cli=claude").WithBearerToken(admin).ExpectStatus(http.StatusNoContent).Send(t)
+	assert.False(t, signIns(viewer, "?namespace=payments")[0].SignedIn)
+	assert.Equal(t, []string{"sign out " + namespaceKey(payments) + "/claude"}, host.done())
+
+	var logs api.AuditLogsResponse
+	server.Client().Get("/api/v1/audit?category=sandbox").WithBearerToken(admin).ExpectStatus(http.StatusOK).Send(t).Unmarshal(t, &logs)
+	require.Len(t, logs.Entries, 1)
+	entry := logs.Entries[0]
+	assert.Equal(t, "sandbox_sign_out", entry.Action)
+	assert.Equal(t, "payments", valueOf(entry.Namespace))
+	assert.Equal(t, payments.ID, valueOf(entry.NamespaceId))
+	var details struct {
+		CLI string `json:"cli"`
+	}
+	require.NotNil(t, entry.Details)
+	require.NoError(t, json.Unmarshal([]byte(*entry.Details), &details))
+	assert.Equal(t, "claude", details.CLI)
 }
 
 // fakeWorkerSandboxes has the hosts of hosts, which it lists with the

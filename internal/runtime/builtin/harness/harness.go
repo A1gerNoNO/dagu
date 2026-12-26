@@ -760,30 +760,35 @@ func (e *harnessExecutor) runSubprocessOnce(ctx context.Context, cfg providerCon
 		return out, conn.failed(err, reason)
 	}
 	if err != nil && e.sandbox != nil {
-		return out, e.signInHint(cfg, err)
+		return out, e.signInHint(cfg, at.signIn, err)
 	}
 	return out, err
 }
 
 // signInHint adds to err, the failure of an attempt in the sandbox of the
 // step, how to sign its CLI in, when the CLI said that it has no sign-in
-// and no key. The shell opens on the host of the sandbox, which is that of
-// the worker of a run on a worker.
-func (e *harnessExecutor) signInHint(cfg providerConfig, err error) error {
-	if cfg.cli == nil || cfg.cli.Sandbox == nil || cfg.cli.Sandbox.NotSignedIn == "" || !strings.Contains(err.Error(), cfg.cli.Sandbox.NotSignedIn) {
+// and no key. signIn tells that the attempt had the sign-in that Dagu keeps
+// for the namespace on the host of the sandbox, which is that of the worker
+// of a run on a worker; an attempt whose step names a folder of the CLI
+// itself has another.
+func (e *harnessExecutor) signInHint(cfg providerConfig, signIn bool, err error) error {
+	if cfg.cli == nil || cfg.cli.Sandbox == nil || cfg.cli.Sandbox.SignIn == nil {
 		return err
 	}
-	name, key := cfg.binaryName(), cfg.cli.Sandbox.KeyEnv
+	in := cfg.cli.Sandbox.SignIn
+	if !strings.Contains(err.Error(), in.NotSignedIn) {
+		return err
+	}
+	if !signIn {
+		return fmt.Errorf("%w\n%s has no sign-in in the folder that the step names in %s, and no key: sign it in there, or give the step its API key in %s, in env or secrets",
+			err, cfg.cli.Name, in.Home, in.KeyEnv)
+	}
 	var where string
 	if worker := e.sandbox.Worker(); worker != "" {
 		where = " on the host of the worker " + worker
 	}
-	if shell := e.sandbox.SignInCommand(name); shell != "" {
-		return fmt.Errorf("%w\n%s has no sign-in and no key in the sandbox: sign it in with %q%s, or give the step its API key in %s, in env or secrets",
-			err, name, shell, where, key)
-	}
-	return fmt.Errorf("%w\n%s has no sign-in and no key in the sandbox: give the step its API key in %s, in env or secrets, or name the sandbox and sign %s in with \"dagu sandbox shell NAME -- %s\"%s",
-		err, name, key, name, name, where)
+	return fmt.Errorf("%w\n%s has no sign-in and no key: sign it in with %q%s, or give the step its API key in %s, in env or secrets",
+		err, cfg.cli.Name, e.sandbox.NotSignedIn(cfg.cli.Name), where, in.KeyEnv)
 }
 
 // hostStart returns the start of the CLI of attempt at on the host, with
@@ -845,14 +850,28 @@ func (e *harnessExecutor) sandboxProgram(ctx context.Context, cfg providerConfig
 
 // sandboxCommand returns the command that runs program with args in the
 // sandbox of the step as the CLI of at, in the working directory of the step
-// and with its variables, for turn, which can be nil. It also sees,
-// read-only, the files of the host that the prompt names. The caller sets its
-// standard output.
+// and with its variables, for turn, which can be nil. Without a model
+// connection, it has the sign-in of its CLI. It also sees, read-only, the
+// files of the host that the prompt names. The caller sets its standard
+// output.
 func (e *harnessExecutor) sandboxCommand(ctx context.Context, at *cliAttempt, program string, args []string, stdin []byte, stderr io.Writer, turn *chatTurn) (*guest.Cmd, error) {
 	// These are the folders of the attempt so far, so not the private one of
 	// the conversation.
 	access := at.access()
 	env := turn.environ(at.environ(e.sandbox.Env()))
+	if at.conn == nil {
+		// The conversation can lie in the folder of the sign-in, which env
+		// names then.
+		var signIn *owner.Share
+		var err error
+		if env, signIn, err = e.sandbox.SignIn(at.cfg.cli, env); err != nil {
+			return nil, fmt.Errorf("harness: %w", err)
+		}
+		if signIn != nil {
+			access.Shares = append(access.Shares, *signIn)
+			at.signIn = true
+		}
+	}
 	conversation, err := turn.placeInSandbox(ctx, env, e.workDir, at.files)
 	if err != nil {
 		return nil, err

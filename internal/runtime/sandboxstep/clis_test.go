@@ -20,12 +20,13 @@ import (
 	"github.com/dagucloud/dagu/v2/internal/sandbox/owner"
 )
 
-// A step and the shells of a sandbox hold each build of an agent CLI that
-// they take, so that Dagu deletes none of them until they end and release
-// them.
+// A step holds each build of an agent CLI that it takes, so that Dagu
+// deletes none of them until it ends and releases them.
 func TestHeldCLIs(t *testing.T) {
 	host := owner.Host{Dir: t.TempDir()}
-	release := releaseOf("claude")
+	claude, ok := agentcli.Lookup("claude")
+	require.True(t, ok)
+	release := claude.Sandbox.Release
 	build, ok := release.Build(goruntime.GOARCH, agentcli.LibcMusl)
 	require.True(t, ok)
 	// The build is in place, as a download leaves it in the folder of the
@@ -38,10 +39,6 @@ func TestHeldCLIs(t *testing.T) {
 	program, err := step.addCLI(context.Background(), "claude", release, agentcli.LibcMusl)
 	require.NoError(t, err)
 	require.Equal(t, []string{filepath.Dir(program)}, step.tools)
-	shell := &ShellSandbox{host: host, log: io.Discard}
-	dirs, err := shell.addCLIs(context.Background(), agentcli.LibcMusl, "")
-	require.NoError(t, err)
-	require.Equal(t, []string{filepath.Dir(program)}, dirs)
 
 	remove := func() bool {
 		t.Helper()
@@ -52,9 +49,7 @@ func TestHeldCLIs(t *testing.T) {
 		require.NoError(t, err)
 		return gone
 	}
-	for _, held := range [][]*clicache.Held{step.clis, shell.clis} {
-		require.False(t, remove())
-		require.NoError(t, releaseCLIs(held))
-	}
+	require.False(t, remove())
+	require.NoError(t, releaseCLIs(step.clis))
 	require.True(t, remove())
 }
