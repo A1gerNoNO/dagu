@@ -318,7 +318,9 @@ func (c *Connection) readFromWebSocket(ctx context.Context, auditSvc *audit.Serv
 				return
 			}
 
-			if auditSvc != nil {
+			// What a person types into a sign-in, such as the code of the
+			// page of its link, is no command, and stays out of the log.
+			if auditSvc != nil && (c.sandbox == nil || c.sandbox.signIn == "") {
 				c.accumulateAndLogCommand(auditSvc, input)
 			}
 
@@ -594,7 +596,7 @@ func (c *Connection) logConnectionStart(auditSvc *audit.Service) {
 	defer cancel()
 	var sandbox *audit.TerminalSandbox
 	if t := c.sandbox; t != nil {
-		sandbox = &audit.TerminalSandbox{Namespace: t.namespace.Name, Name: t.name, Image: t.image, Host: t.host, Worker: t.worker}
+		sandbox = &audit.TerminalSandbox{Namespace: t.namespace.Name, Name: t.name, SignIn: t.signIn, Image: t.image, Host: t.host, Worker: t.worker}
 	}
 	_ = auditSvc.LogTerminalConnectionStart(ctx, c.User.ID, c.User.Username, c.ID, c.IPAddress, sandbox)
 }
