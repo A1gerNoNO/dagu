@@ -13,14 +13,30 @@ import { node } from '../../data/__tests__/fixtures';
 import { StepSandbox } from '../StepSandbox';
 
 vi.mock('@/hooks/api', () => ({ useQuery: vi.fn() }));
-const session = vi.hoisted(() => ({ admin: true, sandboxSupported: true }));
+// The terminal shows the query of its socket, and ends on a click.
+vi.mock('@/features/terminal/WebTerminal', () => ({
+  WebTerminal: ({
+    params,
+    onEnd,
+  }: {
+    params: Record<string, string>;
+    onEnd: (ending: string) => void;
+  }) => (
+    <div>
+      <div data-testid="terminal">{JSON.stringify(params)}</div>
+      <button type="button" onClick={() => onEnd('exited')}>
+        End
+      </button>
+    </div>
+  ),
+}));
+const session = vi.hoisted(() => ({ admin: true }));
 vi.mock('@/contexts/AuthContext', () => ({
   useIsAdmin: () => session.admin,
 }));
 vi.mock('@/contexts/ConfigContext', () => ({
   useConfig: () => ({
     authMode: 'builtin',
-    sandboxSupported: session.sandboxSupported,
     permissions: { writeDags: true, runDags: true },
   }),
 }));
@@ -34,11 +50,23 @@ vi.mock('@/contexts/NamespaceContext', () => ({
 
 type NodeSandbox = components['schemas']['NodeSandbox'];
 type SandboxHost = components['schemas']['SandboxHost'];
+type SandboxSignIn = components['schemas']['SandboxSignIn'];
 
 const useQueryMock = useQuery as unknown as ReturnType<typeof vi.fn>;
 
+// The sign-ins that each host lists.
+const signIns = vi.hoisted(() => ({ list: [] as SandboxSignIn[] }));
+
+// The queries of the reads of sign-ins.
+function signInsQueries(): unknown[] {
+  return useQueryMock.mock.calls
+    .filter(([path]) => path === '/sandboxes/sign-ins')
+    .map(([, init]) => init?.params.query);
+}
+
 // The hosts of sandboxes that the server lists: its own, and that of the
-// worker gpu-1, which connected is whether it is connected.
+// worker gpu-1, which connected is whether it is connected. Each host lists
+// the sign-ins of signIns.
 function serveHosts(connected = true) {
   const hosts: SandboxHost[] = [
     {
@@ -57,7 +85,15 @@ function serveHosts(connected = true) {
       workers: ['gpu-1'],
     },
   ];
-  useQueryMock.mockReturnValue({ data: { hosts }, mutate: vi.fn() });
+  useQueryMock.mockImplementation((path: string) => {
+    if (path === '/sandboxes/hosts') {
+      return { data: { hosts }, mutate: vi.fn() };
+    }
+    return {
+      data: { signIns: signIns.list },
+      mutate: vi.fn(async () => ({ signIns: signIns.list })),
+    };
+  });
 }
 
 const harness = { executorConfig: { type: 'harness', config: {} } };
@@ -92,7 +128,7 @@ function renderSandbox(
 describe('StepSandbox', () => {
   beforeEach(() => {
     session.admin = true;
-    session.sandboxSupported = true;
+    signIns.list = [{ cli: 'claude', signedIn: false, needsImage: false }];
     useQueryMock.mockClear();
     serveHosts();
   });
@@ -130,137 +166,131 @@ describe('StepSandbox', () => {
     expect(screen.getByText('10.0.0.6:443')).toBeVisible();
   });
 
-  // A sandbox of the same name on the node that the app bar selects is
-  // another sandbox, on another host.
-  it('links an admin to the sandbox of a failed harness step on the node of the run', () => {
+  // The sign-in is on the node of the run, not on the one that the app bar
+  // selects. Once it ends, the dialog says that the step can run again.
+  it('signs in each CLI that had no sign-in on the node of the run', async () => {
     renderSandbox(
-      { name: 'dev' },
+      { name: 'dev', notSignedIn: ['claude', 'codex'] },
       NodeStatus.Failed,
       harness,
       'local',
       'edge-1'
     );
 
-    expect(
-      screen.getByRole('link', { name: 'Open the sandbox to sign in' })
-    ).toHaveAttribute(
-      'href',
-      '/sandboxes/dev?remoteNode=local&namespace=payments'
+    expect(screen.getByRole('button', { name: 'Sign in codex' })).toBeVisible();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Sign in claude' })
     );
-  });
-
-  // The command makes the sandbox again if it is gone, from the image that
-  // the step can use.
-  it('gives the command of the shell for a run of a remote node', () => {
-    renderSandbox(
-      { name: 'dev', image: 'node:26' },
-      NodeStatus.Failed,
-      harness,
-      'edge-1'
+    const dialog = screen.getByRole('dialog', { name: 'Sign in claude' });
+    expect(within(dialog).getByTestId('terminal')).toHaveTextContent(
+      JSON.stringify({ signIn: 'claude', namespace: 'payments' })
     );
+    expect(signInsQueries()).toContainEqual({
+      remoteNode: 'local',
+      namespace: 'payments',
+    });
 
-    expect(screen.queryByRole('link')).toBeNull();
+    signIns.list = [{ cli: 'claude', signedIn: true, needsImage: false }];
+    await userEvent.click(within(dialog).getByRole('button', { name: 'End' }));
     expect(
-      screen.getByText(
-        'dagu sandbox shell --namespace payments --image node:26 dev'
+      await within(dialog).findByText(
+        'claude is signed in. Retry the step to run it with the sign-in.'
       )
     ).toBeVisible();
   });
 
-  // The page of a sandbox of a worker names the host of the worker, which
-  // stays when the worker restarts. A worker that shares the folder of the
-  // sandboxes of the server has those of the server.
-  it('links to the sandbox on the host of the worker of the run', () => {
+  it('gives the command of the sign-in for a run of a remote node', async () => {
     renderSandbox(
-      { name: 'dev', image: 'node:26' },
+      { notSignedIn: ['claude'] },
+      NodeStatus.Failed,
+      harness,
+      'edge-1'
+    );
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Sign in claude' })
+    );
+    expect(screen.queryByTestId('terminal')).toBeNull();
+    expect(
+      screen.getByText('dagu sandbox sign-in --namespace payments claude')
+    ).toBeVisible();
+  });
+
+  // The host of a worker is named by its ID, which stays when the worker
+  // restarts. A worker that shares the folder of the sandboxes of the
+  // server has the sign-ins of the server.
+  it('signs in on the host of the worker of the run', async () => {
+    renderSandbox(
+      { notSignedIn: ['claude'] },
       NodeStatus.Failed,
       harness,
       'local',
       'local',
       'gpu-1'
     );
-    renderSandbox(
-      { name: 'dev', image: 'node:26' },
-      NodeStatus.Failed,
-      harness,
-      'local',
-      'local',
-      'local-worker'
-    );
 
-    expect(
-      screen
-        .getAllByRole('link', { name: 'Open the sandbox to sign in' })
-        .map((link) => link.getAttribute('href'))
-    ).toEqual([
-      '/sandboxes/dev?remoteNode=local&host=host-of-gpu&namespace=payments',
-      '/sandboxes/dev?remoteNode=local&namespace=payments',
-    ]);
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Sign in claude' })
+    );
+    expect(screen.getByTestId('terminal')).toHaveTextContent(
+      JSON.stringify({
+        signIn: 'claude',
+        host: 'host-of-gpu',
+        namespace: 'payments',
+      })
+    );
   });
 
   // The web terminal reaches no worker that is not connected, nor one that
   // does not manage the sandboxes of its host, as one of an older release.
-  it('gives the command of the shell and the worker for a run on a worker it cannot reach', () => {
+  it('gives the command of the sign-in and the worker for a run on a worker it cannot reach', () => {
     serveHosts(false);
     renderSandbox(
-      { name: 'dev', image: 'node:26' },
+      { notSignedIn: ['claude'] },
       NodeStatus.Failed,
       harness,
       'local',
       'local',
       'gpu-1'
     );
-    renderSandbox(
-      { name: 'dev', image: 'node:26' },
-      NodeStatus.Failed,
-      harness,
-      'local',
-      'local',
-      'cpu-1'
-    );
 
-    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Sign in claude' })).toBeNull();
     expect(screen.getByText('gpu-1')).toBeVisible();
-    expect(screen.getByText('cpu-1')).toBeVisible();
     expect(
-      screen.getAllByText(
-        'dagu sandbox shell --namespace payments --image node:26 dev'
-      )
-    ).toHaveLength(2);
+      screen.getByText('dagu sandbox sign-in --namespace payments claude')
+    ).toBeVisible();
   });
 
-  // The sandbox of a run on a worker is on the host of the worker, which
-  // this one does not change.
-  it('offers no sandbox on the host of this server where none ever runs', () => {
-    session.sandboxSupported = false;
+  // Dagu adds no build of gemini to a sandbox, so its sign-in starts once
+  // the person named an image that has it.
+  it('asks for the image of a CLI that Dagu cannot add', async () => {
+    signIns.list = [{ cli: 'gemini', signedIn: false, needsImage: true }];
+    renderSandbox({ notSignedIn: ['gemini'] }, NodeStatus.Failed, harness);
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Sign in gemini' })
+    );
+    expect(screen.queryByTestId('terminal')).toBeNull();
+    await userEvent.type(screen.getByLabelText('Image'), 'example/gemini');
+    await userEvent.click(screen.getByRole('button', { name: 'Start' }));
+    expect(screen.getByTestId('terminal')).toHaveTextContent(
+      JSON.stringify({
+        signIn: 'gemini',
+        namespace: 'payments',
+        image: 'example/gemini',
+      })
+    );
+  });
+
+  it('offers no sign-in for a step that succeeded, ran no harness, had its sign-in, or to another user', () => {
+    const notSignedIn = ['claude'];
+    renderSandbox({ notSignedIn }, NodeStatus.Success, harness);
+    renderSandbox({ notSignedIn }, NodeStatus.Failed);
     renderSandbox({ name: 'dev' }, NodeStatus.Failed, harness);
-    expect(screen.getByRole('region', { name: 'Sandbox' })).toBeVisible();
-    expect(screen.queryByRole('link')).toBeNull();
-    expect(screen.queryByText(/dagu sandbox shell/)).toBeNull();
-
-    renderSandbox(
-      { name: 'dev', image: 'node:26' },
-      NodeStatus.Failed,
-      harness,
-      'local',
-      'local',
-      'gpu-1'
-    );
-    expect(
-      screen.getByRole('link', { name: 'Open the sandbox to sign in' })
-    ).toHaveAttribute(
-      'href',
-      '/sandboxes/dev?remoteNode=local&host=host-of-gpu&namespace=payments'
-    );
-  });
-
-  it('offers no sandbox for a step that succeeded, ran no harness, or to another user', () => {
-    renderSandbox({ name: 'dev' }, NodeStatus.Success, harness);
-    renderSandbox({ name: 'dev' }, NodeStatus.Failed);
     session.admin = false;
-    renderSandbox({ name: 'dev' }, NodeStatus.Failed, harness);
+    renderSandbox({ notSignedIn }, NodeStatus.Failed, harness);
 
-    expect(screen.getAllByRole('region', { name: 'Sandbox' })).toHaveLength(3);
-    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.getAllByRole('region', { name: 'Sandbox' })).toHaveLength(4);
+    expect(screen.queryByRole('button', { name: /Sign in/ })).toBeNull();
   });
 });

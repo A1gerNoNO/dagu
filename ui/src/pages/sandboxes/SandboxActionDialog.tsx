@@ -143,7 +143,7 @@ export function SandboxActionDialog({
         <p>
           {deleting
             ? ts(
-                'This deletes its files, with the tools installed in it and the sign-ins in it. The next step that names it makes it anew.'
+                'This deletes its files, with the tools installed in it. The next step that names it makes it anew.'
               )
             : ts(
                 'This stops it and keeps its files. The next step that names it starts it again.'

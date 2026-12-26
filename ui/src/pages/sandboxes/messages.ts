@@ -14,8 +14,8 @@ export const sandboxMessages = defineMessages({
     'Open terminal': 'Open terminal',
     'Read the sandboxes and check the host again':
       'Read the sandboxes and check the host again',
-    'A person opened a shell in it, which can hold a sign-in, so Dagu never deletes it by itself.':
-      'A person opened a shell in it, which can hold a sign-in, so Dagu never deletes it by itself.',
+    'A person opened a shell in it, in which they may have installed tools, so Dagu never deletes it by itself.':
+      'A person opened a shell in it, in which they may have installed tools, so Dagu never deletes it by itself.',
     Kept: 'Kept',
     Deleted: 'Deleted',
     'This namespace no longer exists. A namespace created again under its name has none of its sandboxes.':
@@ -30,8 +30,8 @@ export const sandboxMessages = defineMessages({
       'A step that names a sandbox makes it when it first runs, and the steps that name it later share it:',
     'Delete sandbox {name}': 'Delete sandbox {name}',
     'Stop sandbox {name}': 'Stop sandbox {name}',
-    'This deletes its files, with the tools installed in it and the sign-ins in it. The next step that names it makes it anew.':
-      'This deletes its files, with the tools installed in it and the sign-ins in it. The next step that names it makes it anew.',
+    'This deletes its files, with the tools installed in it. The next step that names it makes it anew.':
+      'This deletes its files, with the tools installed in it. The next step that names it makes it anew.',
     'This stops it and keeps its files. The next step that names it starts it again.':
       'This stops it and keeps its files. The next step that names it starts it again.',
     'It belongs to the deleted namespace {namespace}.':
@@ -44,16 +44,14 @@ export const sandboxMessages = defineMessages({
     'Reached its disk limit': 'Reached its disk limit',
     'Refused destinations ({count})': 'Refused destinations ({count})',
     'New sandbox': 'New sandbox',
-    'Dagu makes the sandbox and opens a terminal in it, where you can install tools or sign a CLI in. It keeps the sandbox until a person deletes it.':
-      'Dagu makes the sandbox and opens a terminal in it, where you can install tools or sign a CLI in. It keeps the sandbox until a person deletes it.',
+    'Dagu makes the sandbox and opens a terminal in it, where you can install tools. It keeps the sandbox until a person deletes it.':
+      'Dagu makes the sandbox and opens a terminal in it, where you can install tools. It keeps the sandbox until a person deletes it.',
     'A sandbox of this name exists.': 'A sandbox of this name exists.',
     'Open its page': 'Open its page',
     'Leave it empty for the default image, with Node.js, Python, git, and a C compiler.':
       'Leave it empty for the default image, with Node.js, Python, git, and a C compiler.',
     'The web terminal opens shells on this server, not on {node}. On the host of {node}, run:':
       'The web terminal opens shells on this server, not on {node}. On the host of {node}, run:',
-    'The sandbox is on the host of the worker {worker}. On that host, run:':
-      'The sandbox is on the host of the worker {worker}. On that host, run:',
     'The web terminal opens only with built-in authentication, which tells people apart. On the host of this server, run:':
       'The web terminal opens only with built-in authentication, which tells people apart. On the host of this server, run:',
     'The web terminal opens no sandbox while this server does not let people write and run DAGs. On the host of this server, run:':
@@ -79,7 +77,6 @@ export const sandboxMessages = defineMessages({
     'Names of sandboxes have 1 to 63 lowercase letters, digits, and -, starting with a letter or a digit.':
       'Names of sandboxes have 1 to 63 lowercase letters, digits, and -, starting with a letter or a digit.',
     'Create sandbox {name}': 'Create sandbox {name}',
-    'Open the sandbox to sign in': 'Open the sandbox to sign in',
     'Named sandboxes on the host of this server and on the hosts of its workers. The DAGs that use them describe their settings.':
       'Named sandboxes on the host of this server and on the hosts of its workers. The DAGs that use them describe their settings.',
     'This server': 'This server',
@@ -112,6 +109,36 @@ export const sandboxMessages = defineMessages({
       'The web terminal opens only with built-in authentication, which tells people apart. On the host {host}, run:',
     'The web terminal opens no sandbox while this server does not let people write and run DAGs. On the host {host}, run:':
       'The web terminal opens no sandbox while this server does not let people write and run DAGs. On the host {host}, run:',
+    'Agent sign-ins': 'Agent sign-ins',
+    CLI: 'CLI',
+    'Signed in': 'Signed in',
+    'Not signed in': 'Not signed in',
+    'Sign in {cli}': 'Sign in {cli}',
+    'Sign in again': 'Sign in again',
+    'Sign out': 'Sign out',
+    'Sign out {cli}': 'Sign out {cli}',
+    'An agent step of the namespace {namespace} that runs a CLI without a model connection or its API key uses the sign-in of the CLI on the host where it runs.':
+      'An agent step of the namespace {namespace} that runs a CLI without a model connection or its API key uses the sign-in of the CLI on the host where it runs.',
+    'An agent step that runs a CLI without a model connection or its API key uses the sign-in of the CLI on the host where it runs.':
+      'An agent step that runs a CLI without a model connection or its API key uses the sign-in of the CLI on the host where it runs.',
+    'For a team, or for steps on several workers, use a model connection instead.':
+      'For a team, or for steps on several workers, use a model connection instead.',
+    'The agent steps of the namespace {namespace} that run {cli} on this host without a model connection or its API key use this sign-in.':
+      'The agent steps of the namespace {namespace} that run {cli} on this host without a model connection or its API key use this sign-in.',
+    'The agent steps that run {cli} on this host without a model connection or its API key use this sign-in.':
+      'The agent steps that run {cli} on this host without a model connection or its API key use this sign-in.',
+    'Dagu runs the sign-in in a sandbox of its own, which it deletes when {cli} ends. Open the link that {cli} shows in any browser.':
+      'Dagu runs the sign-in in a sandbox of its own, which it deletes when {cli} ends. Open the link that {cli} shows in any browser.',
+    'Dagu knows no Linux build of {cli}, so the image of the sign-in must have it.':
+      'Dagu knows no Linux build of {cli}, so the image of the sign-in must have it.',
+    '{cli} is signed in.': '{cli} is signed in.',
+    '{cli} is signed in. Retry the step to run it with the sign-in.':
+      '{cli} is signed in. Retry the step to run it with the sign-in.',
+    '{cli} has no sign-in yet.': '{cli} has no sign-in yet.',
+    'This deletes the sign-in of {cli}, with the settings and the sessions that it keeps beside it. Agent steps that run {cli} without a model connection or its API key fail until a person signs it in again.':
+      'This deletes the sign-in of {cli}, with the settings and the sessions that it keeps beside it. Agent steps that run {cli} without a model connection or its API key fail until a person signs it in again.',
+    'The step ran on the host of the worker {worker}. On that host, run:':
+      'The step ran on the host of the worker {worker}. On that host, run:',
   },
   'zh-CN': {
     Beta: 'Beta',
@@ -121,8 +148,8 @@ export const sandboxMessages = defineMessages({
       '此服务器所在主机上的命名沙箱。它们的设置由使用它们的 DAG 描述。',
     'Open terminal': '打开终端',
     'Read the sandboxes and check the host again': '重新读取沙箱并再次检查主机',
-    'A person opened a shell in it, which can hold a sign-in, so Dagu never deletes it by itself.':
-      '有人在其中打开过 shell，其中可能保存了登录信息，因此 Dagu 从不自行删除它。',
+    'A person opened a shell in it, in which they may have installed tools, so Dagu never deletes it by itself.':
+      '有人在其中打开过 shell，可能在其中安装了工具，因此 Dagu 从不自行删除它。',
     Kept: '已保留',
     Deleted: '已删除',
     'This namespace no longer exists. A namespace created again under its name has none of its sandboxes.':
@@ -137,8 +164,8 @@ export const sandboxMessages = defineMessages({
       '指定沙箱名称的步骤会在首次运行时创建它，之后指定同一名称的步骤会共享它：',
     'Delete sandbox {name}': '删除沙箱 {name}',
     'Stop sandbox {name}': '停止沙箱 {name}',
-    'This deletes its files, with the tools installed in it and the sign-ins in it. The next step that names it makes it anew.':
-      '这会删除它的文件，包括其中安装的工具和登录信息。下一个指定它的步骤会重新创建它。',
+    'This deletes its files, with the tools installed in it. The next step that names it makes it anew.':
+      '这会删除它的文件，包括其中安装的工具。下一个指定它的步骤会重新创建它。',
     'This stops it and keeps its files. The next step that names it starts it again.':
       '这会停止它并保留其文件。下一个指定它的步骤会再次启动它。',
     'It belongs to the deleted namespace {namespace}.':
@@ -151,16 +178,14 @@ export const sandboxMessages = defineMessages({
     'Reached its disk limit': '达到磁盘上限',
     'Refused destinations ({count})': '被拒绝的目标（{count}）',
     'New sandbox': '新建沙箱',
-    'Dagu makes the sandbox and opens a terminal in it, where you can install tools or sign a CLI in. It keeps the sandbox until a person deletes it.':
-      'Dagu 会创建沙箱并在其中打开终端，你可以在其中安装工具或登录 CLI。Dagu 会保留此沙箱，直到有人删除它。',
+    'Dagu makes the sandbox and opens a terminal in it, where you can install tools. It keeps the sandbox until a person deletes it.':
+      'Dagu 会创建沙箱并在其中打开终端，你可以在其中安装工具。Dagu 会保留此沙箱，直到有人删除它。',
     'A sandbox of this name exists.': '已存在同名沙箱。',
     'Open its page': '打开其页面',
     'Leave it empty for the default image, with Node.js, Python, git, and a C compiler.':
       '留空则使用默认镜像，其中包含 Node.js、Python、git 和 C 编译器。',
     'The web terminal opens shells on this server, not on {node}. On the host of {node}, run:':
       'Web 终端只在此服务器上打开 shell，而不是在 {node} 上。请在 {node} 的主机上运行：',
-    'The sandbox is on the host of the worker {worker}. On that host, run:':
-      '沙箱位于 Worker {worker} 的主机上。请在该主机上运行：',
     'The web terminal opens only with built-in authentication, which tells people apart. On the host of this server, run:':
       'Web 终端仅在使用内置认证时打开，内置认证可以区分每个人。请在此服务器的主机上运行：',
     'The web terminal opens no sandbox while this server does not let people write and run DAGs. On the host of this server, run:':
@@ -185,7 +210,6 @@ export const sandboxMessages = defineMessages({
     'Names of sandboxes have 1 to 63 lowercase letters, digits, and -, starting with a letter or a digit.':
       '沙箱名称由 1 到 63 个小写字母、数字和 - 组成，以字母或数字开头。',
     'Create sandbox {name}': '创建沙箱 {name}',
-    'Open the sandbox to sign in': '打开沙箱以登录',
     'Named sandboxes on the host of this server and on the hosts of its workers. The DAGs that use them describe their settings.':
       '此服务器所在主机及其 Worker 所在主机上的命名沙箱。它们的设置由使用它们的 DAG 描述。',
     'This server': '此服务器',
@@ -215,6 +239,36 @@ export const sandboxMessages = defineMessages({
       'Web 终端仅在使用内置认证时打开，内置认证可以区分每个人。请在主机 {host} 上运行：',
     'The web terminal opens no sandbox while this server does not let people write and run DAGs. On the host {host}, run:':
       '此服务器不允许编写和运行 DAG，因此 Web 终端不会打开沙箱。请在主机 {host} 上运行：',
+    'Agent sign-ins': 'Agent 登录',
+    CLI: 'CLI',
+    'Signed in': '已登录',
+    'Not signed in': '未登录',
+    'Sign in {cli}': '登录 {cli}',
+    'Sign in again': '重新登录',
+    'Sign out': '退出登录',
+    'Sign out {cli}': '退出 {cli} 的登录',
+    'An agent step of the namespace {namespace} that runs a CLI without a model connection or its API key uses the sign-in of the CLI on the host where it runs.':
+      '命名空间 {namespace} 中的 Agent 步骤在没有模型连接或 API 密钥的情况下运行 CLI 时，会使用该 CLI 在其运行主机上的登录。',
+    'An agent step that runs a CLI without a model connection or its API key uses the sign-in of the CLI on the host where it runs.':
+      'Agent 步骤在没有模型连接或 API 密钥的情况下运行 CLI 时，会使用该 CLI 在其运行主机上的登录。',
+    'For a team, or for steps on several workers, use a model connection instead.':
+      '团队使用，或步骤在多个 Worker 上运行时，请改用模型连接。',
+    'The agent steps of the namespace {namespace} that run {cli} on this host without a model connection or its API key use this sign-in.':
+      '命名空间 {namespace} 中在此主机上运行 {cli} 且没有模型连接或 API 密钥的 Agent 步骤会使用此登录。',
+    'The agent steps that run {cli} on this host without a model connection or its API key use this sign-in.':
+      '在此主机上运行 {cli} 且没有模型连接或 API 密钥的 Agent 步骤会使用此登录。',
+    'Dagu runs the sign-in in a sandbox of its own, which it deletes when {cli} ends. Open the link that {cli} shows in any browser.':
+      'Dagu 在专用沙箱中运行登录，并在 {cli} 结束时删除该沙箱。请在任意浏览器中打开 {cli} 显示的链接。',
+    'Dagu knows no Linux build of {cli}, so the image of the sign-in must have it.':
+      'Dagu 没有 {cli} 的 Linux 构建，因此登录所用的镜像必须包含它。',
+    '{cli} is signed in.': '{cli} 已登录。',
+    '{cli} is signed in. Retry the step to run it with the sign-in.':
+      '{cli} 已登录。请重试该步骤，以使用此登录运行它。',
+    '{cli} has no sign-in yet.': '{cli} 尚未登录。',
+    'This deletes the sign-in of {cli}, with the settings and the sessions that it keeps beside it. Agent steps that run {cli} without a model connection or its API key fail until a person signs it in again.':
+      '这会删除 {cli} 的登录，以及它保存在旁边的设置和会话。在没有模型连接或 API 密钥的情况下运行 {cli} 的 Agent 步骤会失败，直到有人重新登录。',
+    'The step ran on the host of the worker {worker}. On that host, run:':
+      '该步骤在 Worker {worker} 的主机上运行。请在该主机上运行：',
   },
   ja: {
     Beta: 'ベータ',
@@ -225,8 +279,8 @@ export const sandboxMessages = defineMessages({
     'Open terminal': 'ターミナルを開く',
     'Read the sandboxes and check the host again':
       'サンドボックスを読み直し、ホストを再確認する',
-    'A person opened a shell in it, which can hold a sign-in, so Dagu never deletes it by itself.':
-      '人がシェルを開いたため、サインイン情報を保持している可能性があります。Dagu が自動で削除することはありません。',
+    'A person opened a shell in it, in which they may have installed tools, so Dagu never deletes it by itself.':
+      '人がシェルを開いたため、ツールがインストールされている可能性があります。Dagu が自動で削除することはありません。',
     Kept: '保持',
     Deleted: '削除済み',
     'This namespace no longer exists. A namespace created again under its name has none of its sandboxes.':
@@ -243,8 +297,8 @@ export const sandboxMessages = defineMessages({
       'サンドボックスの名前を指定したステップが最初の実行時にそれを作成し、後で同じ名前を指定したステップはそれを共有します：',
     'Delete sandbox {name}': 'サンドボックス {name} を削除',
     'Stop sandbox {name}': 'サンドボックス {name} を停止',
-    'This deletes its files, with the tools installed in it and the sign-ins in it. The next step that names it makes it anew.':
-      'ファイルを削除します。中にインストールしたツールとサインイン情報も削除されます。次にこの名前を指定したステップが新しく作成します。',
+    'This deletes its files, with the tools installed in it. The next step that names it makes it anew.':
+      'ファイルを削除します。中にインストールしたツールも削除されます。次にこの名前を指定したステップが新しく作成します。',
     'This stops it and keeps its files. The next step that names it starts it again.':
       '停止して、ファイルは残します。次にこの名前を指定したステップが再び起動します。',
     'It belongs to the deleted namespace {namespace}.':
@@ -257,8 +311,8 @@ export const sandboxMessages = defineMessages({
     'Reached its disk limit': 'ディスク上限に達しました',
     'Refused destinations ({count})': '拒否した宛先（{count}）',
     'New sandbox': '新しいサンドボックス',
-    'Dagu makes the sandbox and opens a terminal in it, where you can install tools or sign a CLI in. It keeps the sandbox until a person deletes it.':
-      'Dagu がサンドボックスを作成し、その中でターミナルを開きます。ツールのインストールや CLI へのサインインができます。サンドボックスは、人が削除するまで残ります。',
+    'Dagu makes the sandbox and opens a terminal in it, where you can install tools. It keeps the sandbox until a person deletes it.':
+      'Dagu がサンドボックスを作成し、その中でターミナルを開きます。ツールをインストールできます。サンドボックスは、人が削除するまで残ります。',
     'A sandbox of this name exists.':
       'この名前のサンドボックスは既にあります。',
     'Open its page': 'そのページを開く',
@@ -266,8 +320,6 @@ export const sandboxMessages = defineMessages({
       '空欄にすると既定のイメージを使います。Node.js、Python、git、C コンパイラが入っています。',
     'The web terminal opens shells on this server, not on {node}. On the host of {node}, run:':
       'Web ターミナルは {node} ではなく、このサーバーでシェルを開きます。{node} のホストで次を実行してください：',
-    'The sandbox is on the host of the worker {worker}. On that host, run:':
-      'サンドボックスはワーカー {worker} のホストにあります。そのホストで次を実行してください：',
     'The web terminal opens only with built-in authentication, which tells people apart. On the host of this server, run:':
       'Web ターミナルは、利用者を区別できる組み込み認証でのみ開きます。このサーバーのホストで次を実行してください：',
     'The web terminal opens no sandbox while this server does not let people write and run DAGs. On the host of this server, run:':
@@ -293,7 +345,6 @@ export const sandboxMessages = defineMessages({
     'Names of sandboxes have 1 to 63 lowercase letters, digits, and -, starting with a letter or a digit.':
       'サンドボックスの名前は、小文字、数字、- の 1〜63 文字で、先頭は文字か数字です。',
     'Create sandbox {name}': 'サンドボックス {name} を作成',
-    'Open the sandbox to sign in': 'サンドボックスを開いてサインイン',
     'Named sandboxes on the host of this server and on the hosts of its workers. The DAGs that use them describe their settings.':
       'このサーバーのホストと、そのワーカーのホストにある名前付きサンドボックスです。設定は、それを使う DAG に記述します。',
     'This server': 'このサーバー',
@@ -327,6 +378,36 @@ export const sandboxMessages = defineMessages({
       'Web ターミナルは、利用者を区別できる組み込み認証でのみ開きます。ホスト {host} で次を実行してください：',
     'The web terminal opens no sandbox while this server does not let people write and run DAGs. On the host {host}, run:':
       'このサーバーでは DAG の編集と実行が許可されていないため、Web ターミナルはサンドボックスを開きません。ホスト {host} で次を実行してください：',
+    'Agent sign-ins': 'エージェントのサインイン',
+    CLI: 'CLI',
+    'Signed in': 'サインイン済み',
+    'Not signed in': '未サインイン',
+    'Sign in {cli}': '{cli} にサインイン',
+    'Sign in again': '再度サインイン',
+    'Sign out': 'サインアウト',
+    'Sign out {cli}': '{cli} からサインアウト',
+    'An agent step of the namespace {namespace} that runs a CLI without a model connection or its API key uses the sign-in of the CLI on the host where it runs.':
+      '名前空間 {namespace} のエージェントステップが、モデル接続も API キーもなしに CLI を実行すると、実行するホストにあるその CLI のサインインを使います。',
+    'An agent step that runs a CLI without a model connection or its API key uses the sign-in of the CLI on the host where it runs.':
+      'エージェントステップが、モデル接続も API キーもなしに CLI を実行すると、実行するホストにあるその CLI のサインインを使います。',
+    'For a team, or for steps on several workers, use a model connection instead.':
+      'チームで使う場合や、複数のワーカーでステップを実行する場合は、代わりにモデル接続を使ってください。',
+    'The agent steps of the namespace {namespace} that run {cli} on this host without a model connection or its API key use this sign-in.':
+      '名前空間 {namespace} で、このホスト上でモデル接続も API キーもなしに {cli} を実行するエージェントステップは、このサインインを使います。',
+    'The agent steps that run {cli} on this host without a model connection or its API key use this sign-in.':
+      'このホスト上でモデル接続も API キーもなしに {cli} を実行するエージェントステップは、このサインインを使います。',
+    'Dagu runs the sign-in in a sandbox of its own, which it deletes when {cli} ends. Open the link that {cli} shows in any browser.':
+      'Dagu はサインイン専用のサンドボックスでサインインを実行し、{cli} の終了時に削除します。{cli} が表示するリンクを任意のブラウザで開いてください。',
+    'Dagu knows no Linux build of {cli}, so the image of the sign-in must have it.':
+      'Dagu は {cli} の Linux ビルドを持たないため、サインインのイメージに含まれている必要があります。',
+    '{cli} is signed in.': '{cli} はサインイン済みです。',
+    '{cli} is signed in. Retry the step to run it with the sign-in.':
+      '{cli} はサインイン済みです。ステップを再試行すると、このサインインで実行されます。',
+    '{cli} has no sign-in yet.': '{cli} はまだサインインしていません。',
+    'This deletes the sign-in of {cli}, with the settings and the sessions that it keeps beside it. Agent steps that run {cli} without a model connection or its API key fail until a person signs it in again.':
+      '{cli} のサインインを、その横に保存された設定やセッションとともに削除します。モデル接続も API キーもなしに {cli} を実行するエージェントステップは、再度サインインするまで失敗します。',
+    'The step ran on the host of the worker {worker}. On that host, run:':
+      'ステップはワーカー {worker} のホストで実行されました。そのホストで次を実行してください：',
   },
   de: {
     Beta: 'Beta',
@@ -337,8 +418,8 @@ export const sandboxMessages = defineMessages({
     'Open terminal': 'Terminal öffnen',
     'Read the sandboxes and check the host again':
       'Sandboxes neu lesen und den Host erneut prüfen',
-    'A person opened a shell in it, which can hold a sign-in, so Dagu never deletes it by itself.':
-      'Eine Person hat darin eine Shell geöffnet, die eine Anmeldung enthalten kann. Daher löscht Dagu sie nie von selbst.',
+    'A person opened a shell in it, in which they may have installed tools, so Dagu never deletes it by itself.':
+      'Eine Person hat darin eine Shell geöffnet und darin womöglich Werkzeuge installiert. Daher löscht Dagu sie nie von selbst.',
     Kept: 'Behalten',
     Deleted: 'Gelöscht',
     'This namespace no longer exists. A namespace created again under its name has none of its sandboxes.':
@@ -355,8 +436,8 @@ export const sandboxMessages = defineMessages({
       'Ein Schritt, der eine Sandbox benennt, erstellt sie bei seiner ersten Ausführung, und spätere Schritte mit demselben Namen teilen sie:',
     'Delete sandbox {name}': 'Sandbox {name} löschen',
     'Stop sandbox {name}': 'Sandbox {name} stoppen',
-    'This deletes its files, with the tools installed in it and the sign-ins in it. The next step that names it makes it anew.':
-      'Dies löscht ihre Dateien, mit den darin installierten Werkzeugen und Anmeldungen. Der nächste Schritt, der sie benennt, erstellt sie neu.',
+    'This deletes its files, with the tools installed in it. The next step that names it makes it anew.':
+      'Dies löscht ihre Dateien, mit den darin installierten Werkzeugen. Der nächste Schritt, der sie benennt, erstellt sie neu.',
     'This stops it and keeps its files. The next step that names it starts it again.':
       'Dies stoppt sie und behält ihre Dateien. Der nächste Schritt, der sie benennt, startet sie wieder.',
     'It belongs to the deleted namespace {namespace}.':
@@ -369,8 +450,8 @@ export const sandboxMessages = defineMessages({
     'Reached its disk limit': 'Datenträgerlimit erreicht',
     'Refused destinations ({count})': 'Abgelehnte Ziele ({count})',
     'New sandbox': 'Neue Sandbox',
-    'Dagu makes the sandbox and opens a terminal in it, where you can install tools or sign a CLI in. It keeps the sandbox until a person deletes it.':
-      'Dagu erstellt die Sandbox und öffnet darin ein Terminal, in dem Sie Werkzeuge installieren oder eine CLI anmelden können. Dagu behält die Sandbox, bis eine Person sie löscht.',
+    'Dagu makes the sandbox and opens a terminal in it, where you can install tools. It keeps the sandbox until a person deletes it.':
+      'Dagu erstellt die Sandbox und öffnet darin ein Terminal, in dem Sie Werkzeuge installieren können. Dagu behält die Sandbox, bis eine Person sie löscht.',
     'A sandbox of this name exists.':
       'Eine Sandbox dieses Namens existiert bereits.',
     'Open its page': 'Ihre Seite öffnen',
@@ -378,8 +459,6 @@ export const sandboxMessages = defineMessages({
       'Leer lassen für das Standard-Image mit Node.js, Python, git und einem C-Compiler.',
     'The web terminal opens shells on this server, not on {node}. On the host of {node}, run:':
       'Das Web-Terminal öffnet Shells auf diesem Server, nicht auf {node}. Führen Sie auf dem Host von {node} aus:',
-    'The sandbox is on the host of the worker {worker}. On that host, run:':
-      'Die Sandbox liegt auf dem Host des Workers {worker}. Führen Sie auf diesem Host aus:',
     'The web terminal opens only with built-in authentication, which tells people apart. On the host of this server, run:':
       'Das Web-Terminal öffnet sich nur mit der integrierten Authentifizierung, die Personen unterscheidet. Führen Sie auf dem Host dieses Servers aus:',
     'The web terminal opens no sandbox while this server does not let people write and run DAGs. On the host of this server, run:':
@@ -405,7 +484,6 @@ export const sandboxMessages = defineMessages({
     'Names of sandboxes have 1 to 63 lowercase letters, digits, and -, starting with a letter or a digit.':
       'Namen von Sandboxes haben 1 bis 63 Kleinbuchstaben, Ziffern und -, beginnend mit einem Buchstaben oder einer Ziffer.',
     'Create sandbox {name}': 'Sandbox {name} erstellen',
-    'Open the sandbox to sign in': 'Sandbox zum Anmelden öffnen',
     'Named sandboxes on the host of this server and on the hosts of its workers. The DAGs that use them describe their settings.':
       'Benannte Sandboxes auf dem Host dieses Servers und auf den Hosts seiner Worker. Ihre Einstellungen beschreiben die DAGs, die sie verwenden.',
     'This server': 'Dieser Server',
@@ -439,6 +517,36 @@ export const sandboxMessages = defineMessages({
       'Das Web-Terminal öffnet sich nur mit der integrierten Authentifizierung, die Personen unterscheidet. Führen Sie auf dem Host {host} aus:',
     'The web terminal opens no sandbox while this server does not let people write and run DAGs. On the host {host}, run:':
       'Das Web-Terminal öffnet keine Sandbox, solange dieser Server das Schreiben und Ausführen von DAGs nicht zulässt. Führen Sie auf dem Host {host} aus:',
+    'Agent sign-ins': 'Agent-Anmeldungen',
+    CLI: 'CLI',
+    'Signed in': 'Angemeldet',
+    'Not signed in': 'Nicht angemeldet',
+    'Sign in {cli}': '{cli} anmelden',
+    'Sign in again': 'Erneut anmelden',
+    'Sign out': 'Abmelden',
+    'Sign out {cli}': '{cli} abmelden',
+    'An agent step of the namespace {namespace} that runs a CLI without a model connection or its API key uses the sign-in of the CLI on the host where it runs.':
+      'Ein Agent-Schritt des Namespace {namespace}, der eine CLI ohne Modellverbindung und ohne ihren API-Schlüssel ausführt, nutzt die Anmeldung der CLI auf dem Host, auf dem er läuft.',
+    'An agent step that runs a CLI without a model connection or its API key uses the sign-in of the CLI on the host where it runs.':
+      'Ein Agent-Schritt, der eine CLI ohne Modellverbindung und ohne ihren API-Schlüssel ausführt, nutzt die Anmeldung der CLI auf dem Host, auf dem er läuft.',
+    'For a team, or for steps on several workers, use a model connection instead.':
+      'Für ein Team oder für Schritte auf mehreren Workern verwenden Sie stattdessen eine Modellverbindung.',
+    'The agent steps of the namespace {namespace} that run {cli} on this host without a model connection or its API key use this sign-in.':
+      'Die Agent-Schritte des Namespace {namespace}, die {cli} auf diesem Host ohne Modellverbindung und ohne ihren API-Schlüssel ausführen, nutzen diese Anmeldung.',
+    'The agent steps that run {cli} on this host without a model connection or its API key use this sign-in.':
+      'Die Agent-Schritte, die {cli} auf diesem Host ohne Modellverbindung und ohne ihren API-Schlüssel ausführen, nutzen diese Anmeldung.',
+    'Dagu runs the sign-in in a sandbox of its own, which it deletes when {cli} ends. Open the link that {cli} shows in any browser.':
+      'Dagu führt die Anmeldung in einer eigenen Sandbox aus, die es löscht, wenn {cli} endet. Öffnen Sie den Link, den {cli} anzeigt, in einem beliebigen Browser.',
+    'Dagu knows no Linux build of {cli}, so the image of the sign-in must have it.':
+      'Dagu kennt keinen Linux-Build von {cli}, daher muss das Image der Anmeldung es enthalten.',
+    '{cli} is signed in.': '{cli} ist angemeldet.',
+    '{cli} is signed in. Retry the step to run it with the sign-in.':
+      '{cli} ist angemeldet. Wiederholen Sie den Schritt, um ihn mit der Anmeldung auszuführen.',
+    '{cli} has no sign-in yet.': '{cli} ist noch nicht angemeldet.',
+    'This deletes the sign-in of {cli}, with the settings and the sessions that it keeps beside it. Agent steps that run {cli} without a model connection or its API key fail until a person signs it in again.':
+      'Dies löscht die Anmeldung von {cli}, mit den Einstellungen und Sitzungen, die es daneben speichert. Agent-Schritte, die {cli} ohne Modellverbindung und ohne ihren API-Schlüssel ausführen, schlagen fehl, bis eine Person es wieder anmeldet.',
+    'The step ran on the host of the worker {worker}. On that host, run:':
+      'Der Schritt lief auf dem Host des Workers {worker}. Führen Sie auf diesem Host aus:',
   },
   fr: {
     Beta: 'Bêta',
@@ -449,8 +557,8 @@ export const sandboxMessages = defineMessages({
     'Open terminal': 'Ouvrir un terminal',
     'Read the sandboxes and check the host again':
       'Relire les bacs à sable et vérifier de nouveau l’hôte',
-    'A person opened a shell in it, which can hold a sign-in, so Dagu never deletes it by itself.':
-      'Une personne y a ouvert un shell, qui peut contenir une connexion. Dagu ne le supprime donc jamais de lui-même.',
+    'A person opened a shell in it, in which they may have installed tools, so Dagu never deletes it by itself.':
+      'Une personne y a ouvert un shell et y a peut-être installé des outils. Dagu ne le supprime donc jamais de lui-même.',
     Kept: 'Conservé',
     Deleted: 'Supprimé',
     'This namespace no longer exists. A namespace created again under its name has none of its sandboxes.':
@@ -467,8 +575,8 @@ export const sandboxMessages = defineMessages({
       'Une étape qui nomme un bac à sable le crée à sa première exécution, et les étapes qui le nomment ensuite le partagent\u00a0:',
     'Delete sandbox {name}': 'Supprimer le bac à sable {name}',
     'Stop sandbox {name}': 'Arrêter le bac à sable {name}',
-    'This deletes its files, with the tools installed in it and the sign-ins in it. The next step that names it makes it anew.':
-      'Cela supprime ses fichiers, avec les outils installés et les connexions qu’il contient. La prochaine étape qui le nomme le recrée.',
+    'This deletes its files, with the tools installed in it. The next step that names it makes it anew.':
+      'Cela supprime ses fichiers, avec les outils installés. La prochaine étape qui le nomme le recrée.',
     'This stops it and keeps its files. The next step that names it starts it again.':
       'Cela l’arrête et garde ses fichiers. La prochaine étape qui le nomme le redémarre.',
     'It belongs to the deleted namespace {namespace}.':
@@ -481,16 +589,14 @@ export const sandboxMessages = defineMessages({
     'Reached its disk limit': 'Limite de disque atteinte',
     'Refused destinations ({count})': 'Destinations refusées ({count})',
     'New sandbox': 'Nouveau bac à sable',
-    'Dagu makes the sandbox and opens a terminal in it, where you can install tools or sign a CLI in. It keeps the sandbox until a person deletes it.':
-      'Dagu crée le bac à sable et y ouvre un terminal, où vous pouvez installer des outils ou connecter une CLI. Dagu le garde jusqu’à ce qu’une personne le supprime.',
+    'Dagu makes the sandbox and opens a terminal in it, where you can install tools. It keeps the sandbox until a person deletes it.':
+      'Dagu crée le bac à sable et y ouvre un terminal, où vous pouvez installer des outils. Dagu le garde jusqu’à ce qu’une personne le supprime.',
     'A sandbox of this name exists.': 'Un bac à sable de ce nom existe déjà.',
     'Open its page': 'Ouvrir sa page',
     'Leave it empty for the default image, with Node.js, Python, git, and a C compiler.':
       'Laissez vide pour l’image par défaut, avec Node.js, Python, git et un compilateur C.',
     'The web terminal opens shells on this server, not on {node}. On the host of {node}, run:':
       'Le terminal web ouvre des shells sur ce serveur, pas sur {node}. Sur l’hôte de {node}, exécutez\u00a0:',
-    'The sandbox is on the host of the worker {worker}. On that host, run:':
-      'Le bac à sable se trouve sur l’hôte du Worker {worker}. Sur cet hôte, exécutez\u00a0:',
     'The web terminal opens only with built-in authentication, which tells people apart. On the host of this server, run:':
       'Le terminal web ne s’ouvre qu’avec l’authentification intégrée, qui distingue les personnes. Sur l’hôte de ce serveur, exécutez\u00a0:',
     'The web terminal opens no sandbox while this server does not let people write and run DAGs. On the host of this server, run:':
@@ -516,7 +622,6 @@ export const sandboxMessages = defineMessages({
     'Names of sandboxes have 1 to 63 lowercase letters, digits, and -, starting with a letter or a digit.':
       'Les noms des bacs à sable ont 1 à 63 lettres minuscules, chiffres et -, en commençant par une lettre ou un chiffre.',
     'Create sandbox {name}': 'Créer le bac à sable {name}',
-    'Open the sandbox to sign in': 'Ouvrir le bac à sable pour se connecter',
     'Named sandboxes on the host of this server and on the hosts of its workers. The DAGs that use them describe their settings.':
       'Bacs à sable nommés sur l’hôte de ce serveur et sur les hôtes de ses Workers. Les DAG qui les utilisent décrivent leurs réglages.',
     'This server': 'Ce serveur',
@@ -549,5 +654,35 @@ export const sandboxMessages = defineMessages({
       'Le terminal web ne s’ouvre qu’avec l’authentification intégrée, qui distingue les personnes. Sur l’hôte {host}, exécutez\u00a0:',
     'The web terminal opens no sandbox while this server does not let people write and run DAGs. On the host {host}, run:':
       'Le terminal web n’ouvre aucun bac à sable tant que ce serveur ne permet pas d’écrire et d’exécuter des DAG. Sur l’hôte {host}, exécutez\u00a0:',
+    'Agent sign-ins': 'Connexions des agents',
+    CLI: 'CLI',
+    'Signed in': 'Connectée',
+    'Not signed in': 'Non connectée',
+    'Sign in {cli}': 'Connecter {cli}',
+    'Sign in again': 'Connecter de nouveau',
+    'Sign out': 'Déconnecter',
+    'Sign out {cli}': 'Déconnecter {cli}',
+    'An agent step of the namespace {namespace} that runs a CLI without a model connection or its API key uses the sign-in of the CLI on the host where it runs.':
+      'Une étape d’agent du namespace {namespace} qui exécute une CLI sans connexion de modèle ni sa clé d’API utilise la connexion de la CLI sur l’hôte où elle s’exécute.',
+    'An agent step that runs a CLI without a model connection or its API key uses the sign-in of the CLI on the host where it runs.':
+      'Une étape d’agent qui exécute une CLI sans connexion de modèle ni sa clé d’API utilise la connexion de la CLI sur l’hôte où elle s’exécute.',
+    'For a team, or for steps on several workers, use a model connection instead.':
+      'Pour une équipe, ou pour des étapes sur plusieurs Workers, utilisez plutôt une connexion de modèle.',
+    'The agent steps of the namespace {namespace} that run {cli} on this host without a model connection or its API key use this sign-in.':
+      'Les étapes d’agent du namespace {namespace} qui exécutent {cli} sur cet hôte sans connexion de modèle ni sa clé d’API utilisent cette connexion.',
+    'The agent steps that run {cli} on this host without a model connection or its API key use this sign-in.':
+      'Les étapes d’agent qui exécutent {cli} sur cet hôte sans connexion de modèle ni sa clé d’API utilisent cette connexion.',
+    'Dagu runs the sign-in in a sandbox of its own, which it deletes when {cli} ends. Open the link that {cli} shows in any browser.':
+      'Dagu exécute la connexion dans un bac à sable dédié, qu’il supprime quand {cli} se termine. Ouvrez le lien que {cli} affiche dans n’importe quel navigateur.',
+    'Dagu knows no Linux build of {cli}, so the image of the sign-in must have it.':
+      'Dagu ne connaît aucune version Linux de {cli}, l’image de la connexion doit donc la contenir.',
+    '{cli} is signed in.': '{cli} est connectée.',
+    '{cli} is signed in. Retry the step to run it with the sign-in.':
+      '{cli} est connectée. Relancez l’étape pour l’exécuter avec cette connexion.',
+    '{cli} has no sign-in yet.': '{cli} n’est pas encore connectée.',
+    'This deletes the sign-in of {cli}, with the settings and the sessions that it keeps beside it. Agent steps that run {cli} without a model connection or its API key fail until a person signs it in again.':
+      'Cela supprime la connexion de {cli}, avec les réglages et les sessions qu’elle garde à côté. Les étapes d’agent qui exécutent {cli} sans connexion de modèle ni sa clé d’API échouent jusqu’à ce qu’une personne la connecte de nouveau.',
+    'The step ran on the host of the worker {worker}. On that host, run:':
+      'L’étape s’est exécutée sur l’hôte du Worker {worker}. Sur cet hôte, exécutez\u00a0:',
   },
 });

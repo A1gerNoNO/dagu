@@ -3030,9 +3030,33 @@ export interface paths {
         post?: never;
         /**
          * Delete a named sandbox
-         * @description Deletes the sandbox and its files, the tools installed in it and sign-ins included, as dagu sandbox rm does. The next step that names it makes it anew. Needs the role admin, in every namespace for a namespace that no longer exists or that only the registry of the host of a worker holds. The audit log records it. On the host of a worker, 503 and 504 say that the server could not call the worker or that the worker did not answer, so that nothing ran; 502 says that its answer was lost, so that the outcome is unknown.
+         * @description Deletes the sandbox and its files, the tools installed in it included, as dagu sandbox rm does. The next step that names it makes it anew. Needs the role admin, in every namespace for a namespace that no longer exists or that only the registry of the host of a worker holds. The audit log records it. On the host of a worker, 503 and 504 say that the server could not call the worker or that the worker did not answer, so that nothing ran; 502 says that its answer was lost, so that the outcome is unknown.
          */
         delete: operations["deleteSandbox"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sandboxes/sign-ins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the sign-ins of agent CLIs
+         * @description Lists the agent CLIs that a person can sign in for the agent steps of a namespace, and whether each has a sign-in for that namespace on a host, that of the server unless host names another, as dagu sandbox sign-in does. A person signs a CLI in through the web terminal, with the query parameter signIn. Any caller who can see the DAGs of the namespace.
+         */
+        get: operations["listSandboxSignIns"];
+        put?: never;
+        post?: never;
+        /**
+         * Sign an agent CLI out
+         * @description Deletes the sign-in of an agent CLI for a namespace on a host, with what the CLI keeps beside it, as dagu sandbox sign-out does. Needs the role admin. The audit log records it. On the host of a worker, 503 and 504 say that the server could not call the worker or that the worker did not answer, so that nothing ran; 502 says that its answer was lost, so that the outcome is unknown.
+         */
+        delete: operations["deleteSandboxSignIn"];
         options?: never;
         head?: never;
         patch?: never;
@@ -10032,12 +10056,26 @@ export interface components {
             refused?: string[];
             /** @description Each limit that the sandbox reached while the step ran */
             limits?: components["schemas"]["SandboxLimit"][];
+            /** @description Each agent CLI that said that it has no sign-in and no key, which a person signs in for the namespace of the run on the host of the sandbox */
+            notSignedIn?: string[];
         };
         /**
          * @description A limit of a sandbox: memory, at which Dagu kills a process or ends the sandbox, or disk, at which a write fails
          * @enum {string}
          */
         SandboxLimit: SandboxLimit;
+        SandboxSignInsResponse: {
+            signIns: components["schemas"]["SandboxSignIn"][];
+        };
+        /** @description An agent CLI that a person can sign in for the agent steps of a namespace that run it without a model connection or its API key */
+        SandboxSignIn: {
+            /** @description Name of the agent CLI, as the provider of a step names it */
+            cli: string;
+            /** @description Whether the CLI has a sign-in for the namespace on the host */
+            signedIn: boolean;
+            /** @description Whether Dagu knows no Linux build of the CLI, so that its sign-in needs an image that has it */
+            needsImage: boolean;
+        };
         SandboxesResponse: {
             sandboxes: components["schemas"]["Sandbox"][];
         };
@@ -10085,7 +10123,7 @@ export interface components {
              * @description When a step or a shell last used the sandbox; absent when none did
              */
             lastUsed?: string;
-            /** @description A person opened a shell in the sandbox, which can hold a sign-in, so Dagu never deletes it by itself */
+            /** @description A person opened a shell in the sandbox, in which they may have installed tools, so Dagu never deletes it by itself */
             kept: boolean;
             /** @description The steps that use the sandbox now */
             uses: components["schemas"]["SandboxUse"][];
@@ -13915,6 +13953,8 @@ export interface components {
         SandboxNamespace: string;
         /** @description ID of the host of a worker, as listSandboxHosts gives it. Omitted, the request goes to the host of the server. An ID that no worker reports answers 404, and one whose workers are not connected answers 503. */
         SandboxHostId: string;
+        /** @description Name of the namespace of the sign-ins; the default namespace when omitted, and always while namespaces are off */
+        SandboxSignInNamespace: string;
         /** @description Name of a sandbox: 1 to 63 lowercase letters, digits, and '-', starting with a letter or a digit */
         SandboxName: string;
         /** @description Name of the namespace the request addresses, matched without regard to case. Omitted means the default namespace. Read only while namespaces are on. A namespace the caller cannot see answers 404, as a missing one does. */
@@ -23752,6 +23792,105 @@ export interface operations {
             };
             /** @description The sandbox is in use: a step runs in it, or a shell is open in it */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Generic error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listSandboxSignIns: {
+        parameters: {
+            query?: {
+                /** @description name of the remote node */
+                remoteNode?: components["parameters"]["RemoteNode"];
+                /** @description ID of the host of a worker, as listSandboxHosts gives it. Omitted, the request goes to the host of the server. An ID that no worker reports answers 404, and one whose workers are not connected answers 503. */
+                host?: components["parameters"]["SandboxHostId"];
+                /** @description Name of the namespace of the sign-ins; the default namespace when omitted, and always while namespaces are off */
+                namespace?: components["parameters"]["SandboxSignInNamespace"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The agent CLIs, by name */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SandboxSignInsResponse"];
+                };
+            };
+            /** @description The caller cannot see the DAGs of the namespace, or it does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Generic error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deleteSandboxSignIn: {
+        parameters: {
+            query: {
+                /** @description name of the remote node */
+                remoteNode?: components["parameters"]["RemoteNode"];
+                /** @description ID of the host of a worker, as listSandboxHosts gives it. Omitted, the request goes to the host of the server. An ID that no worker reports answers 404, and one whose workers are not connected answers 503. */
+                host?: components["parameters"]["SandboxHostId"];
+                /** @description Name of the namespace of the sign-ins; the default namespace when omitted, and always while namespaces are off */
+                namespace?: components["parameters"]["SandboxSignInNamespace"];
+                /** @description Name of the agent CLI, as the list of sign-ins gives it */
+                cli: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The sign-in is deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The caller is not an admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The CLI has no sign-in for the namespace on the host, or the caller cannot see the DAGs of the namespace */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

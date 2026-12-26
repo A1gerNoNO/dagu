@@ -46,7 +46,7 @@ func (a *API) ListSandboxSignIns(ctx context.Context, request api.ListSandboxSig
 }
 
 // DeleteSandboxSignIn deletes the sign-in of an agent CLI for a namespace on
-// a host, for an admin of the namespace.
+// a host, for an admin.
 func (a *API) DeleteSandboxSignIn(ctx context.Context, request api.DeleteSandboxSignInRequestObject) (api.DeleteSandboxSignInResponseObject, error) {
 	host, worker, err := a.sandboxHost(ctx, request.Params.Host)
 	if err != nil {

@@ -163,7 +163,7 @@ export function NewSandboxDialog({
             <DialogTitle>{ts('New sandbox')}</DialogTitle>
             <DialogDescription>
               {ts(
-                'Dagu makes the sandbox and opens a terminal in it, where you can install tools or sign a CLI in. It keeps the sandbox until a person deletes it.'
+                'Dagu makes the sandbox and opens a terminal in it, where you can install tools. It keeps the sandbox until a person deletes it.'
               )}
             </DialogDescription>
           </DialogHeader>

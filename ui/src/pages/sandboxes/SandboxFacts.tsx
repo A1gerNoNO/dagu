@@ -34,7 +34,7 @@ export function KeptBadge(): React.ReactElement {
       variant="outline"
       size="sm"
       title={ts(
-        'A person opened a shell in it, which can hold a sign-in, so Dagu never deletes it by itself.'
+        'A person opened a shell in it, in which they may have installed tools, so Dagu never deletes it by itself.'
       )}
     >
       {ts('Kept')}

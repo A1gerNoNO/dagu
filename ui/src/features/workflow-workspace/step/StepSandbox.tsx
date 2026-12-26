@@ -1,9 +1,8 @@
 // Copyright The Dagu Authors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import { Box } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { KeyRound } from 'lucide-react';
+import { useState } from 'react';
 import { NodeStatus, SandboxLimit, type components } from '@/api/v1/schema';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -12,11 +11,13 @@ import { useRemoteNode } from '@/contexts/RemoteNodeContext';
 import { I18nTemplate } from '@/i18n/I18nTemplate';
 import { useI18n } from '@/i18n/I18nProvider';
 import { isHarnessStep } from '@/lib/harness-step';
-import { useHostSupported, useShellAccess } from '@/pages/sandboxes/access';
+import { useShellAccess } from '@/pages/sandboxes/access';
 import { CopyableBlock } from '@/pages/sandboxes/CopyableBlock';
+import { HostLoadError } from '@/pages/sandboxes/HostLoadError';
 import { hostID, useSandboxHosts } from '@/pages/sandboxes/hosts';
-import { sandboxPath } from '@/pages/sandboxes/paths';
-import { ShellCommand, shellCommand } from '@/pages/sandboxes/ShellCommand';
+import { signInCommand } from '@/pages/sandboxes/ShellCommand';
+import { SignInDialog } from '@/pages/sandboxes/SignInDialog';
+import { type SignInTarget, useSignIns } from '@/pages/sandboxes/useSignIns';
 import type { ApiNode } from '../contracts';
 
 type NodeSandbox = components['schemas']['NodeSandbox'];
@@ -31,9 +32,9 @@ const LOCAL_WORKER = 'local';
 /**
  * The sandbox of the latest attempt of a step: its name, its image and the
  * digest of that, each limit that it reached, and the destinations that it
- * refused. A `harness.run` step that failed in a named sandbox offers an
- * admin the page of that sandbox, whose terminal signs its CLI in. workerId
- * is the worker of the run, on whose host the sandbox is.
+ * refused. A `harness.run` step that failed because its CLI had no sign-in
+ * offers an admin the sign-in of that CLI. workerId is the worker of the
+ * run, on whose host the sandbox is.
  */
 export function StepSandbox({
   node,
@@ -47,6 +48,7 @@ export function StepSandbox({
   const { ts } = useI18n();
   const limits = sandbox.limits ?? [];
   const refused = sandbox.refused ?? [];
+  const notSignedIn = sandbox.notSignedIn ?? [];
   return (
     <section
       className="space-y-1 text-xs text-muted-foreground"
@@ -80,14 +82,10 @@ export function StepSandbox({
         </div>
       )}
       {refused.length > 0 && <RefusedList refused={refused} />}
-      {sandbox.name &&
+      {notSignedIn.length > 0 &&
         isHarnessStep(node.step) &&
         node.status === NodeStatus.Failed && (
-          <SandboxSignIn
-            name={sandbox.name}
-            image={sandbox.image ?? ''}
-            workerId={workerId}
-          />
+          <StepSignIn clis={notSignedIn} workerId={workerId} />
         )}
     </section>
   );
@@ -135,144 +133,162 @@ function RefusedList({ refused }: { refused: string[] }) {
 }
 
 /**
- * Links to the page of the sandbox on the node of the run, or on the host
- * of its worker, whose terminal signs the CLI in. A run of a remote node
- * has its sandbox on the host of that node, where the command of the shell
- * opens it instead, and makes it from the image of the step if it is gone;
- * so has a run of a worker that is not connected, or that does not manage
- * the sandboxes of its host, as one of an older release. It offers nothing
- * on the host of this server when Dagu never starts a sandbox there.
+ * Offers a button per agent CLI of the step that had no sign-in, which
+ * signs it in for the namespace of the run on the host where the step ran:
+ * that of the node, or of the worker of a run on a worker. A run of a
+ * worker that is not connected, or that does not manage the sandboxes of
+ * its host, as one of an older release, gets the command to run on that
+ * host instead. Once the CLI is signed in, the person retries the step.
  */
-function SandboxSignIn({
-  name,
-  image,
-  workerId,
-}: {
-  name: string;
-  image: string;
-  workerId?: string;
-}) {
-  const { ts } = useI18n();
+function StepSignIn({ clis, workerId }: { clis: string[]; workerId?: string }) {
   const remoteNode = useRemoteNode();
   const namespace = useRequestNamespace();
-  const shell = useShellAccess(remoteNode, namespace);
-  const supported = useHostSupported(remoteNode, '');
-  if (shell === null) return null;
+  const access = useShellAccess(remoteNode, namespace);
+  if (access === null) return null;
   if (workerId && workerId !== LOCAL_WORKER) {
-    const command = (
-      <WorkerShellCommand
-        worker={workerId}
-        command={shellCommand(name, namespace, image)}
-      />
-    );
-    if (shell !== 'open') return command;
     return (
-      <WorkerSandboxLink
+      <WorkerSignIn
+        clis={clis}
         worker={workerId}
         remoteNode={remoteNode}
-        name={name}
         namespace={namespace}
-        fallback={command}
       />
-    );
-  }
-  if (supported === false) return null;
-  if (shell === 'remote') {
-    return (
-      <div className="pt-1">
-        <ShellCommand
-          block={shell}
-          remoteNode={remoteNode}
-          command={shellCommand(name, namespace, image)}
-        />
-      </div>
     );
   }
   return (
-    <div className="pt-1">
-      <Button asChild variant="outline" size="xs">
-        <Link
-          to={sandboxPath({
-            remoteNode,
-            host: '',
-            name,
-            namespace,
-            deletedNamespaceId: '',
-            hostNamespaceId: '',
-          })}
+    <SignInButtons
+      clis={clis}
+      remoteNode={remoteNode}
+      namespace={namespace}
+      host=""
+    />
+  );
+}
+
+/**
+ * The buttons that sign clis in on the host of the worker worker while it
+ * is connected and manages the sandboxes of its host, or else the commands
+ * to run there. It shows nothing while it reads the hosts.
+ */
+function WorkerSignIn({
+  clis,
+  worker,
+  remoteNode,
+  namespace,
+}: {
+  clis: string[];
+  worker: string;
+  remoteNode: string;
+  namespace: string;
+}) {
+  const { hosts, loading } = useSandboxHosts(remoteNode);
+  if (loading) return null;
+  const host = hosts.find(
+    (item) => item.connected && item.workers.includes(worker)
+  );
+  if (!host) {
+    return (
+      <WorkerSignInCommand worker={worker} clis={clis} namespace={namespace} />
+    );
+  }
+  return (
+    <SignInButtons
+      clis={clis}
+      remoteNode={remoteNode}
+      namespace={namespace}
+      host={hostID(host)}
+      hostName={host.name}
+    />
+  );
+}
+
+/**
+ * A button per CLI of clis that opens the sign-in for namespace on host,
+ * once the sign-ins of the host tell which CLI needs an image.
+ */
+function SignInButtons({
+  clis,
+  remoteNode,
+  namespace,
+  host,
+  hostName,
+}: {
+  clis: string[];
+  remoteNode: string;
+  namespace: string;
+  host: string;
+  hostName?: string;
+}) {
+  const { ts } = useI18n();
+  const [target, setTarget] = useState<SignInTarget | null>(null);
+  const { data, error, mutate } = useSignIns(remoteNode, host, namespace);
+  if (error) {
+    return (
+      <HostLoadError
+        error={error}
+        host={hostName ?? ''}
+        onRetry={() => void mutate()}
+      />
+    );
+  }
+  return (
+    <div className="flex flex-wrap gap-1.5 pt-1">
+      {clis.map((cli) => (
+        <Button
+          key={cli}
+          variant="outline"
+          size="xs"
+          disabled={!data}
+          onClick={() =>
+            setTarget({
+              remoteNode,
+              host,
+              hostName,
+              namespace,
+              cli,
+              needsImage:
+                data?.signIns.find((item) => item.cli === cli)?.needsImage ??
+                false,
+            })
+          }
         >
-          <Box aria-hidden="true" />
-          {ts('Open the sandbox to sign in')}
-        </Link>
-      </Button>
+          <KeyRound aria-hidden="true" />
+          {ts('Sign in {cli}', { cli })}
+        </Button>
+      ))}
+      {target && (
+        <SignInDialog target={target} retry onClose={() => setTarget(null)} />
+      )}
     </div>
   );
 }
 
-/** The command that opens the sandbox on the host of the worker worker. */
-function WorkerShellCommand({
+/**
+ * The commands that sign clis in on the host of the worker worker, which
+ * the server cannot reach.
+ */
+function WorkerSignInCommand({
   worker,
-  command,
+  clis,
+  namespace,
 }: {
   worker: string;
-  command: string;
+  clis: string[];
+  namespace: string;
 }) {
   const { ts } = useI18n();
   return (
     <div className="space-y-1.5 pt-1 text-sm">
       <p className="text-muted-foreground">
         <I18nTemplate
-          text="The sandbox is on the host of the worker {worker}. On that host, run:"
+          text="The step ran on the host of the worker {worker}. On that host, run:"
           values={{ worker: <code className="text-xs">{worker}</code> }}
         />
       </p>
-      <CopyableBlock text={command} label={ts('Copy the command')} />
-    </div>
-  );
-}
-
-/**
- * Links to the page of the sandbox on the host of the worker worker, while
- * the worker is connected and manages the sandboxes of its host, or else
- * shows fallback. It shows nothing while it reads the hosts.
- */
-function WorkerSandboxLink({
-  worker,
-  remoteNode,
-  name,
-  namespace,
-  fallback,
-}: {
-  worker: string;
-  remoteNode: string;
-  name: string;
-  namespace: string;
-  fallback: ReactNode;
-}) {
-  const { ts } = useI18n();
-  const { hosts, loading } = useSandboxHosts(remoteNode);
-  if (loading) return null;
-  const host = hosts.find(
-    (item) => item.connected && item.workers.includes(worker)
-  );
-  if (!host) return fallback;
-  return (
-    <div className="pt-1">
-      <Button asChild variant="outline" size="xs">
-        <Link
-          to={sandboxPath({
-            remoteNode,
-            host: hostID(host),
-            name,
-            namespace,
-            deletedNamespaceId: '',
-            hostNamespaceId: '',
-          })}
-        >
-          <Box aria-hidden="true" />
-          {ts('Open the sandbox to sign in')}
-        </Link>
-      </Button>
+      <CopyableBlock
+        text={clis.map((cli) => signInCommand(cli, namespace)).join('\n')}
+        label={ts('Copy the command')}
+      />
     </div>
   );
 }

@@ -27,6 +27,23 @@ export function shellCommand(
 }
 
 /**
+ * The command that signs the agent CLI cli in for namespace on its host,
+ * in a sandbox of its own made from image. namespace is empty while
+ * namespaces are off, and image for the default one.
+ */
+export function signInCommand(
+  cli: string,
+  namespace: string,
+  image = ''
+): string {
+  const words = ['dagu', 'sandbox', 'sign-in'];
+  if (namespace) words.push('--namespace', namespace);
+  if (image) words.push('--image', image);
+  words.push(cli);
+  return words.map(shellQuote).join(' ');
+}
+
+/**
  * Says why the web terminal cannot open the shell, and gives the command
  * that opens it on the host of the sandbox instead: that of the node, or
  * host, the name of the host of a worker.
