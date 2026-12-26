@@ -11,6 +11,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"testing"
 	"time"
@@ -76,9 +77,10 @@ exit 1
 // steps on a worker that shares no files with the server, in the named
 // sandbox of the namespace's ID on the worker's host. A later run uses the
 // same sandbox, and a run of the default namespace a sandbox of the same name
-// of its own. A CLI without a sign-in names the shell that signs it in and
-// the worker on whose host it runs, and so does the error of a sandbox made
-// from another image. A stop from the server ends the run and its sandbox on
+// of its own. A CLI without a sign-in names the command that signs it in,
+// with the ID of the namespace, and the worker on whose host it runs, where
+// the command takes that ID, and so does the error of a sandbox made from
+// another image. A stop from the server ends the run and its sandbox on
 // the worker's host. The commands on the worker's host reach the sandbox by
 // the name of the namespace, which the worker's registry does not hold (Spec
 // 117, "Workers").
@@ -134,7 +136,12 @@ func TestSandboxOnWorker(t *testing.T) {
 	require.Equal(t, step{Status: "succeeded", Stdout: "none\n"}, run(0, look))
 	signIn := run(1, "--namespace", "team", "sign-in")
 	require.Equal(t, "failed", signIn.Status)
-	require.Contains(t, signIn.Error, `sign it in with "dagu sandbox shell --namespace team tools -- claude" on the host of the worker spec117-worker`)
+	command := regexp.MustCompile(`sign it in with "dagu sandbox sign-in --namespace ([0-9a-f-]{36}) claude" on the host of the worker spec117-worker`).
+		FindStringSubmatch(signIn.Error)
+	require.NotNil(t, command, signIn.Error)
+	signIns := server.dagu.RunWithEnv(workerEnv, "sandbox", "sign-in", "--namespace", command[1])
+	signIns.ExpectExitCode(0)
+	signIns.ExpectStdout("CLI     SIGNED IN\nclaude  no\ncodex   no\ngemini  no\n")
 	otherImage := run(1, "--namespace", "team", "other-image")
 	require.Equal(t, "failed", otherImage.Status)
 	require.Contains(t, otherImage.Error, "on the host of the worker spec117-worker: the sandbox tools was made from the image "+alpine)

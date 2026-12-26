@@ -30,8 +30,9 @@ while [ $# -gt 0 ]; do
 	esac
 	shift
 done
-project=$HOME/.claude/projects/$(pwd | sed 's/[^A-Za-z0-9]/-/g')
-state=$HOME/.claude/session-env/$id
+home=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
+project=$home/projects/$(pwd | sed 's/[^A-Za-z0-9]/-/g')
+state=$home/session-env/$id
 mkdir -p "$project" "$state"
 echo "{}" >> "$project/$id.jsonl"
 touch "$state/hook"

@@ -1,0 +1,31 @@
+type: graph
+working_dir: .
+sandbox: { image: mirror.gcr.io/library/alpine:3.22, name: sign-in }
+params:
+  - STUBS: ""
+env:
+  - PATH: ${STUBS}:/usr/local/bin:/usr/bin:/bin
+steps:
+  # The CLI writes its sign-in, as it does when a person signs it in.
+  - id: write
+    sandbox: { image: mirror.gcr.io/library/alpine:3.22 }
+    action: harness.run
+    with: { provider: claude, prompt: SIGN_IN }
+  - id: named
+    depends: write
+    action: harness.run
+    with: { provider: claude, prompt: Fix the tests. }
+  - id: unnamed
+    depends: write
+    sandbox: { image: mirror.gcr.io/library/alpine:3.22 }
+    action: harness.run
+    with: { provider: claude, prompt: Fix the tests. }
+  - id: keyed
+    depends: write
+    env:
+      - ANTHROPIC_API_KEY: a-key-of-the-step
+    action: harness.run
+    with: { provider: claude, prompt: Fix the tests. }
+  - id: command
+    depends: write
+    run: 'if [ -e "$(cat sign-in-dir)/.credentials.json" ]; then echo found; else echo none; fi'
