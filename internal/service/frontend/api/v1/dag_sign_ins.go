@@ -71,7 +71,8 @@ func (a *API) missingSignIns(ctx context.Context, fileName string, dag *ir.DAG) 
 	}
 	env, err := runtimeenv.Resolve(ctx, dag)
 	if err != nil || !env.Complete {
-		// The .env files of the run are unknown before it starts.
+		// A .env file that does not load, or whose path waits for a param,
+		// can give a key that only the run knows.
 		return missing, nil
 	}
 	keys, err := a.defaultProfileKeys(ctx, fileName, dag)

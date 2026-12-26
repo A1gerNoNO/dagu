@@ -45,13 +45,14 @@ export function useSignInNotices(): {
   );
   const [target, setTarget] = useState<SignInTarget | null>(null);
 
-  // A saved change can add or remove a step, a key, or a connection.
+  // A saved change can add or remove a step, a key, or a connection. A
+  // change that enables the read reads by itself.
   const spec = dagData.spec;
-  const lastSpec = useRef(spec);
+  const last = useRef({ spec, enabled });
   useEffect(() => {
-    if (lastSpec.current === spec) return;
-    lastSpec.current = spec;
-    if (enabled) void mutate();
+    const before = last.current;
+    last.current = { spec, enabled };
+    if (before.spec !== spec && before.enabled && enabled) void mutate();
   }, [spec, enabled, mutate]);
 
   const notices = useMemo<WorkspaceNotice[]>(() => {
